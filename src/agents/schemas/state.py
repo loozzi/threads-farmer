@@ -1,0 +1,21 @@
+from typing import Any, List
+
+from langgraph.graph import MessagesState
+
+from src.agents.schemas.idea import Idea
+from src.agents.schemas.post import Post
+from src.agents.schemas.product import Product
+from src.agents.schemas.scored_idea import ScoredIdea
+
+
+class PlanningState(MessagesState):
+    profile_id: str
+
+    raw_posts: List[Post]
+    raw_products: List[Product]
+
+    profile_insight: str | None
+    social_insight: str | None
+
+    ideas: List[Idea]
+    scored_ideas: List[ScoredIdea]
