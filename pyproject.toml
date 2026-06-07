@@ -8,6 +8,7 @@ dependencies = [
     "langgraph",
     "langchain-core",
     "langchain-openai",
+    "langchain-google-genai",
     "pydantic",
     "pydantic-settings",
     "python-dotenv",

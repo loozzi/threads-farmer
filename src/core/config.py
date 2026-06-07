@@ -18,6 +18,19 @@ class Settings(BaseSettings):
     DB_POOL_RECYCLE: int = 1800   # giây trước khi recycle connection (tránh stale)
     DB_POOL_PRE_PING: bool = True # kiểm tra connection còn sống trước khi dùng
 
+    # LLM provider default: "openai" | "gemini"
+    LLM_PROVIDER: str = "openai"
+
+    # OpenAI
+    OPENAI_API_KEY: str = ""
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    OPENAI_TEMPERATURE: float = 0.0
+
+    # Gemini
+    GOOGLE_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_TEMPERATURE: float = 0.0
+
     # App
     APP_ENV: str = "development"
     DEBUG: bool = False
