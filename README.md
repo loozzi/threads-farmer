@@ -1,30 +1,77 @@
 # Threads Farmer
 
-An AI-powered agent system for collecting and storing posts from Threads (Meta).
+An AI-powered agent system that crawls Threads (Meta) posts, analyzes social trends, and automatically generates scored content ideas for product promotion.
+
+## How It Works
+
+```
+Threads Posts ──┐
+                ├──► Planning Agent (LangGraph) ──► Scored Content Ideas ──► DB
+Products ───────┘
+```
+
+The **Planning Agent** runs a multi-step pipeline:
+
+1. **get_profile** — load target profile metadata
+2. **get_posts** — fetch recent Threads posts via crawler
+3. **get_products** — load products available for promotion
+4. **analysis_profile_insight** — LLM analyzes the profile's style and audience
+5. **analysis_social_insight** — LLM extracts trending topics and patterns from posts
+6. **generate_idea** — LLM generates content ideas (Text / Image / Carousel)
+7. **scoring_idea** — LLM scores each idea by relevance, engagement potential, and product fit
 
 ## Tech Stack
 
-- **LangGraph / LangChain** — agent orchestration and LLM integration
-- **SQLAlchemy 2.0** — ORM with connection pooling
-- **Pydantic Settings** — type-safe configuration via `.env`
-- **Alembic** — database migrations
-- **Python 3.10+**
+| Layer | Library |
+|---|---|
+| Agent orchestration | LangGraph + LangChain |
+| LLM providers | OpenAI (`gpt-4o-mini`) / Google Gemini (`gemini-2.0-flash`) |
+| Threads crawler | Custom HTTP client (Meta Graph API) |
+| ORM | SQLAlchemy 2.0 |
+| Migrations | Alembic |
+| Config | Pydantic Settings |
+| Python | 3.10+ |
 
 ## Project Structure
 
 ```
 src/
-├── core/
-│   ├── config.py       # Settings (pydantic-settings)
-│   └── database.py     # Engine, pool, session helpers
-├── models/
-│   ├── base.py         # DeclarativeBase with created_at / updated_at
-│   └── post.py         # Post ORM model
 ├── agents/
-│   ├── nodes/          # LangGraph node definitions
-│   ├── prompts/        # Prompt templates
-│   └── schemas/        # Pydantic schemas for agent I/O
-├── third_party/        # External API clients (Threads, etc.)
+│   ├── nodes/
+│   │   └── planning/           # LangGraph node implementations
+│   │       ├── get_profile_node.py
+│   │       ├── get_posts_node.py
+│   │       ├── get_products_node.py
+│   │       ├── analysis_profile_insight_node.py
+│   │       ├── analysis_social_insight_node.py
+│   │       ├── generate_idea_node.py
+│   │       └── scoring_idea_node.py
+│   ├── schemas/
+│   │   ├── state.py            # PlanningState (LangGraph global state)
+│   │   ├── idea.py             # Idea Pydantic model
+│   │   ├── scored_idea.py      # ScoredIdea Pydantic model
+│   │   ├── post.py             # Post schema (agent layer)
+│   │   └── product.py          # Product schema (agent layer)
+│   └── prompts/                # Prompt templates
+├── crawler/
+│   └── threads/
+│       ├── core/
+│       │   └── threads_crawler.py   # ThreadsCrawler — HTTP client for Threads API
+│       ├── schemas/                 # Pydantic models for raw API responses
+│       └── utils/                   # Payloads, parsers, constants
+├── models/
+│   ├── base.py                 # DeclarativeBase with created_at / updated_at
+│   ├── post.py                 # Post ORM model
+│   ├── product.py              # Product ORM model
+│   └── idea.py                 # Idea ORM model
+├── core/
+│   ├── config.py               # Settings (pydantic-settings, loaded from .env)
+│   ├── database.py             # Engine, pool, session helpers
+│   └── logger.py               # Structured logger
+├── third_party/
+│   ├── llm_factory.py          # get_llm() — returns BaseChatModel by provider
+│   ├── openai_client.py
+│   └── gemini_client.py
 └── main.py
 ```
 
@@ -44,70 +91,122 @@ uv sync
 cp .env.example .env
 ```
 
-Edit `.env` with your values:
+Edit `.env`:
 
 ```env
+# Database
 DATABASE_URL=postgresql://user:password@localhost:5432/threads_farmer
 DB_POOL_SIZE=10
 DB_MAX_OVERFLOW=20
+
+# LLM — "openai" or "gemini"
+LLM_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o-mini
+
+# Or Gemini
+# LLM_PROVIDER=gemini
+# GOOGLE_API_KEY=...
+# GEMINI_MODEL=gemini-2.0-flash
 ```
 
-**3. Run database migrations**
+**3. Start database (Docker)**
+
+```bash
+docker-compose up -d
+```
+
+**4. Run migrations**
 
 ```bash
 alembic upgrade head
 ```
 
-Or bootstrap directly (development only):
-
-```python
-from src.core.database import create_tables
-create_tables()
-```
-
-**4. Run**
+**5. Run**
 
 ```bash
 python -m src.main
 ```
 
-## Session Usage
+## LangGraph State
 
-Two patterns are available depending on context:
+`PlanningState` is the global state passed between all nodes:
+
+```python
+class PlanningState(MessagesState):
+    profile_id: str
+
+    raw_posts: List[Post]
+    raw_products: List[Product]
+
+    profile_insight: str | None
+    social_insight: str | None
+
+    ideas: List[Idea]
+    scored_ideas: List[ScoredIdea]
+```
+
+## Threads Crawler
+
+`ThreadsCrawler` supports both authenticated and unauthenticated modes:
+
+```python
+from src.crawler.threads.core.threads_crawler import ThreadsCrawler
+from src.crawler.threads.schemas.utils import Cookies
+
+# Unauthenticated (public feed only)
+crawler = ThreadsCrawler()
+
+# Authenticated
+crawler = ThreadsCrawler(cookies=Cookies(csrftoken="...", ...))
+
+# Methods
+crawler.get_news_feed(limit=20)
+crawler.search_by_keyword("ai marketing", limit=10)
+crawler.get_detail_post(post_id="...", limit=10)
+```
+
+Proxy support:
+
+```python
+crawler = ThreadsCrawler(proxy="http://proxy-host:port")
+```
+
+## Database Models
+
+| Model | Table | Description |
+|---|---|---|
+| Post | posts | Raw Threads post content |
+| Product | products | Products available for promotion |
+| Idea | ideas | Generated and scored content ideas |
+
+### Idea fields
+
+| Column | Type | Notes |
+|---|---|---|
+| profile_id | String | Target profile |
+| title | Text | Content idea title |
+| category | String | `Image` / `Text` / `Carousel` |
+| content | Text | Full post content |
+| image_candidates | JSON | List of image description candidates |
+| product_url | String | Promoted product link |
+| scores | JSON | Scoring breakdown from LLM |
+| scheduled_at | DateTime | Planned publish time |
+| is_executed | Boolean | Whether idea has been posted |
+| executed_at | DateTime | Actual publish time |
+
+## Session Patterns
 
 ```python
 # Generator — for dependency injection (FastAPI, LangGraph nodes)
 from src.core.database import get_db
 
 for db in get_db():
-    posts = db.query(Post).all()
+    ideas = db.query(Idea).all()
 
-# Context manager — for direct usage in scripts / services
+# Context manager — for scripts and services
 from src.core.database import db_session
 
 with db_session() as db:
-    db.add(post)
+    db.add(idea)
 ```
-
-## Database Models
-
-| Model | Table  | Description          |
-|-------|--------|----------------------|
-| Post  | posts  | Threads post content |
-
-### Post fields
-
-| Column               | Type       | Notes                          |
-|----------------------|------------|--------------------------------|
-| post_id              | String     | Unique, indexed                |
-| code                 | String     |                                |
-| username / user_pk   | String     | Indexed                        |
-| is_verified          | Boolean    |                                |
-| caption              | Text       |                                |
-| media_type           | Integer    | 1=image, 8=carousel, 19=text   |
-| image_url            | Text       | Nullable                       |
-| carousel_media       | JSON       | List of media dicts            |
-| likes / replies / reposts / quotes / reshares | Integer | Engagement counts |
-| thread_info          | JSON       | Thread metadata                |
-| taken_at             | BigInteger | Unix timestamp                 |
-| created_at / updated_at | DateTime | Auto-managed by Base          |
