@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+import httpx
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from src.core.config import settings
@@ -25,5 +26,7 @@ def get_llm(
         google_api_key=settings.GOOGLE_API_KEY,
         model=_model,
         temperature=_temp,
-        base_url=base_url,
+        base_url=settings.GEMINI_BASE_URL,
+        http_client=httpx.Client(verify=False),
+        http_async_client=httpx.AsyncClient(verify=False),
     )

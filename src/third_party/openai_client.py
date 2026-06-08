@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+import httpx
 from langchain_openai import ChatOpenAI
 
 from src.core.config import settings
@@ -12,7 +13,7 @@ logger = get_logger(__name__)
 def get_llm(
     model: str | None = None,
     temperature: float | None = None,
-    base_url: str | None = None,
+    base_url: str | None = settings.OPENAI_BASE_URL,
 ) -> ChatOpenAI:
     _model = model or settings.OPENAI_MODEL
     _temp = temperature if temperature is not None else settings.OPENAI_TEMPERATURE
@@ -24,4 +25,6 @@ def get_llm(
         model=_model,
         temperature=_temp,
         base_url=base_url,
+        http_client=httpx.Client(verify=False),
+        http_async_client=httpx.AsyncClient(verify=False),
     )

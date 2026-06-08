@@ -26,11 +26,13 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
     OPENAI_TEMPERATURE: float = 0.0
+    OPENAI_BASE_URL: str = ""
 
     # Gemini
     GOOGLE_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GEMINI_TEMPERATURE: float = 0.0
+    GEMINI_BASE_URL: str = ""
 
     # App
     APP_ENV: str = "development"
