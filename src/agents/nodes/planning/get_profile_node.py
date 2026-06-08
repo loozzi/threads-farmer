@@ -24,6 +24,6 @@ def get_profile_node(state: PlanningState) -> dict:
                 break
             cursor = resp.end_cursor
 
-    logger.info(f"Crawled {len(profile_posts)} from account {username}")
+    logger.info(f"Crawled {len(profile_posts)} posts from account {username}")
 
     return {"profile_posts": profile_posts}

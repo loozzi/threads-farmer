@@ -39,7 +39,7 @@ def analysis_social_insight_node(state: PlanningState) -> PlanningState:
 
     system_prompt, user_prompt = build_prompt(state['raw_posts'], niche_focus=state['idea_style'])
 
-    logger.info(f"Inject {len(state['raw_posts'])} into prompt successfully")
+    logger.info(f"Inject {len(state['raw_posts'])} posts into prompt successfully")
 
     insight = llm.invoke([
         ('system', system_prompt),

@@ -38,7 +38,7 @@ def analysis_profile_insight_node(state: PlanningState) -> PlanningState:
 
     system_prompt, user_prompt = build_prompt(posts=state['profile_posts'], username=state['profile_id'])
 
-    logger.info(f"Inject {len(state['profile_posts'])} into prompt successfully")
+    logger.info(f"Inject {len(state['profile_posts'])} posts into prompt successfully")
 
     insight = llm.invoke([
         ('system', system_prompt),
