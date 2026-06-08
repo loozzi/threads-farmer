@@ -55,4 +55,6 @@ def scoring_idea_node(state: PlanningState) -> dict:
         HumanMessage(content=formated_prompt),
     ])
 
+    logger.info(f"Scoring ideas success: {len(state["ideas"])} ideas")
+
     return {"scored_ideas": result.scored_ideas}

@@ -11,12 +11,18 @@ def get_posts(db: Session, limit: int = 100, like_ge: int = 100, post_type: Lite
     query = db.query(PostModel).filter(PostModel.likes >= like_ge)
     if post_type != 'All':
         query = query.filter(PostModel.media_type == MEDIA_TYPE_MAP[post_type])
-    rows = query.order_by(PostModel.taken_at.desc()).limit(limit).all()
+    rows = query.order_by(
+        PostModel.likes.desc(),
+        PostModel.reposts.desc(),
+        PostModel.reshares.desc(),
+        PostModel.replies.desc(),
+        PostModel.taken_at.desc(),
+    ).limit(limit).all()
     return [Post.model_validate(row.__dict__) for row in rows]
 
 def get_posts_node(state: PlanningState) -> dict:
     with db_session() as db:
-        posts = get_posts(db, limit=10, like_ge=10)
+        posts = get_posts(db, limit=50, like_ge=10)
 
     # TODO: Handle LLM self query datbase to get data
     return {"raw_posts": posts}
