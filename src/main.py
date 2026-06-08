@@ -2,7 +2,7 @@ import asyncio
 from src.agents.graphs.planning_graph import graph as planning_graph
 
 async def main():
-    profile_username = "thaotrang" # input("profile username: ")
+    profile_username = "_thao.gnart_" # input("profile username: ")
     idea_limit = 10 # int(input("number of idea: "))
     idea_style = "vui vẻ hài hước" # input("style of ideas: ")
 
@@ -12,8 +12,8 @@ async def main():
         "idea_style": idea_style,
     })
 
-    for idea in result["scored_ideas"]:
-        print(idea)
+    # print(result['raw_products'])
+    print(result['social_insight'])
 
 if __name__ == "__main__":
     asyncio.run(main())

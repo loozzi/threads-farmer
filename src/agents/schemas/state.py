@@ -15,6 +15,7 @@ class PlanningState(MessagesState):
 
     raw_posts: List[Post]
     raw_products: List[Product]
+    profile_posts: List[Post]
 
     profile_insight: str | None
     social_insight: str | None
