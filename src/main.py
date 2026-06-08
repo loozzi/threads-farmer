@@ -13,7 +13,8 @@ async def main():
     })
 
     # print(result['raw_products'])
-    print(result['profile_insight'])
+    # print(result['profile_insight'])
+    print(result['ideas'])
 
 if __name__ == "__main__":
     asyncio.run(main())
