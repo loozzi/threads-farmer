@@ -153,6 +153,7 @@ def get_user_payload(user_id: str, cursor_after: str = None) -> dict:
         "first": 11,
         "last": None,
         "userID": user_id,
+        "__relay_internal__pv__BarcelonaHasProfileSelfReplyContextrelayprovider": False,
         **get_relay_flags(logged_in=False),
     }
     return _get_payload(
@@ -179,3 +180,15 @@ def get_detail_post_payload(
         variables=json.dumps(variables),
         crn="comet.barcelonawebloggedout.BarcelonaLoggedOutFeedColumnRoute",
     )
+
+def get_user_id_payload(username: str, lsd: str) -> dict: 
+    return {
+        "__a": "1",
+        "__comet_req": "122",
+        "__user": "0",
+        "dpr": "1",
+        "jazoest": "22300",
+        "lsd": lsd,
+        "route_urls[0]": f"/@{username}/",
+        "routing_namespace": "barcelona_web"
+        }
