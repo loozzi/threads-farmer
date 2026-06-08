@@ -10,6 +10,8 @@ from src.agents.schemas.scored_idea import ScoredIdea
 
 class PlanningState(MessagesState):
     profile_id: str
+    idea_limit: int
+    idea_style: str
 
     raw_posts: List[Post]
     raw_products: List[Product]

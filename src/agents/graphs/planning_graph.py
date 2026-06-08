@@ -39,5 +39,3 @@ workflow.add_edge("scoring_idea_node", END)
 
 
 graph = workflow.compile()
-
-print(graph.get_graph().draw_mermaid())

@@ -4,4 +4,6 @@ from src.agents.schemas.state import PlanningState
 def scoring_idea_node(state: PlanningState) -> PlanningState:
     
 
-    return state
+    return {
+        "scored_ideas": []
+    }
