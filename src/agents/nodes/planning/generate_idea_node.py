@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from src.agents.prompts.prompt_manager import load_prompt
 from src.agents.schemas import Idea, PlanningState, Post, Product
+from src.agents.utils.post_format_prompt import get_post_format
 from src.core.logger import get_logger
 from src.third_party.llm_factory import get_llm
 
@@ -31,7 +32,7 @@ def build_prompt(social_insight: str, profile_insight: str, products: List[Produ
     user_prompt = load_prompt("planning", "generate_idea_prompt")
 
     products_block = "\n".join(list(map(get_formated_product, products)))
-    raw_posts_block = "\n".join([post.caption for post in raw_posts])
+    raw_posts_block = "\n".join(list(map(get_post_format, raw_posts)))
 
     formated_prompt = user_prompt.format(
         social_insight_report=social_insight,

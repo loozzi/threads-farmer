@@ -16,7 +16,10 @@
 
 ---
 
-## DANH SÁCH BÀI ĐĂNG THAM KHẢO VĂN PHONG
+## BÀI ĐĂNG THAM KHẢO VĂN PHONG (dùng để calibrate giọng văn, KHÔNG phân tích lại)
+
+Các bài đăng dưới đây đã được phân tích kỹ trong Social Insight Report ở trên.
+Hãy dùng chúng chỉ để nắm bắt **cách viết, từ ngữ, nhịp câu** của tài khoản — không rút ra xu hướng từ đây nữa.
 
 {posts_block}
 
@@ -24,21 +27,14 @@
 
 ## YÊU CẦU
 
-Tạo đúng {limit} content ideas cho tài khoản này.
-
-Phân bổ theo nguyên tắc:
-
-- Ít nhất 50% ideas khai thác "Ngách tiềm năng" từ Social Insight
-- Ít nhất 70% ideas gắn sản phẩm (product_url khác null)
-- Category đa dạng — không để quá 50% cùng một loại
-- Mỗi sản phẩm xuất hiện tối đa 2 lần trong toàn bộ list
+Dựa trên Social Insight và Account Insight đã phân tích ở trên, tạo đúng {limit} content ideas cho tài khoản này.
+Mỗi idea phải có liên kết rõ ràng đến một signal cụ thể trong các insight (winning pattern, gap topic, recommended angle, hoặc affiliate fit).
 
 Với mỗi idea:
 
-- Viết content hoàn chỉnh bằng tiếng Việt, đúng giọng văn của account
-- Hook nằm trong 1–2 dòng đầu tiên
-- Affiliate CTA tự nhiên, không salesy
-- image_candidates: mô tả ảnh cụ thể nếu category là Image hoặc Carousel, null nếu Text
+- Viết content hoàn chỉnh bằng tiếng Việt, có nội dung hấp dẫn và phù hợp với đối tượng người dùng Threads
+- Định hướng nội dung có thể gắn thêm link affiliate, nhưng đảm bảo nội dung vẫn hấp dẫn và không quá quảng cáo
+- image_candidates: mô tả rõ ràng nội dung hình ảnh hoặc từng slide nếu category là Image hoặc Carousel, null nếu Text
 - product_url: copy nguyên URL từ danh sách, không rút gọn
 - scheduled_at: Thời gian đăng bài gợi ý (trả về dưới dạng ISO-format)
 

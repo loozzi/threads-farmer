@@ -76,10 +76,16 @@ Nếu DỮ LIỆU ĐỦ → bỏ qua New Account Report và thực hiện toàn 
 - Lý do không work:
 - Khuyến nghị:
 
-### 3c. Pattern engagement theo format
-- Text-only: avg engagement =
-- Có ảnh/screenshot: avg engagement =
-- Nhận xét:
+### 3c. So sánh engagement theo thể loại bài đăng
+
+| Thể loại | Số bài | Avg likes | Avg replies | Avg reposts | Nhận xét |
+|----------|--------|-----------|-------------|-------------|----------|
+| Text-only | | | | | |
+| Image | | | | | |
+| Carousel | | | | | |
+
+- **Thể loại hiệu quả nhất** của tài khoản này:
+- **Khuyến nghị**: nên tập trung vào format nào để tối ưu engagement:
 
 ## 4. Content consistency
 - Các chủ đề chính tài khoản đang cover:
@@ -112,9 +118,11 @@ Nếu DỮ LIỆU ĐỦ → bỏ qua New Account Report và thực hiện toàn 
 
 ## 7. Affiliate readiness
 - Mức độ phù hợp tổng thể: (cao / trung bình / thấp) + lý do
-- Danh mục sản phẩm phù hợp nhất:
-- Danh mục nên tránh (nếu có):
-- Gợi ý tích hợp affiliate tự nhiên nhất với voice của account:
+- Danh mục sản phẩm phù hợp nhất với nội dung hiện tại của tài khoản:
+- Danh mục nên tránh (nếu có) + lý do:
+- Những dạng nội dung nào của account có thể gắn affiliate tự nhiên nhất (không quá quảng cáo):
+- Những dạng nội dung nào KHÔNG nên gắn affiliate vì sẽ làm mất tự nhiên:
+- Gợi ý cụ thể cách viết affiliate comment phù hợp với tone của tài khoản này:
 
 ## 8. Ghi chú phân tích
 - Chất lượng sample: (đủ / hạn chế)
