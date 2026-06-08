@@ -1,14 +1,13 @@
 from typing import List, Tuple
 
-from pydantic import BaseModel, Field
-from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.output_parsers import PydanticOutputParser
+from pydantic import BaseModel, Field
 
-from src.agents.schemas import PlanningState, Idea, Product
 from src.agents.prompts.prompt_manager import load_prompt
-from src.third_party.llm_factory import get_llm
+from src.agents.schemas import Idea, PlanningState, Post, Product
 from src.core.logger import get_logger
-
+from src.third_party.llm_factory import get_llm
 
 logger = get_logger(__name__)
 
@@ -27,16 +26,18 @@ def get_formated_product(product: Product) -> str:
     """
 
 
-def build_prompt(social_insight: str, profile_insight: str, products: List[Product], limit: int, format_instructions: str) -> Tuple[str, str]:
+def build_prompt(social_insight: str, profile_insight: str, products: List[Product], raw_posts: List[Post], limit: int, format_instructions: str) -> Tuple[str, str]:
     system_prompt = load_prompt("planning", "generate_idea_system_prompt")
     user_prompt = load_prompt("planning", "generate_idea_prompt")
 
     products_block = "\n".join(list(map(get_formated_product, products)))
+    raw_posts_block = "\n".join([post.caption for post in raw_posts])
 
     formated_prompt = user_prompt.format(
         social_insight_report=social_insight,
         account_insight_report=profile_insight,
         products_block=products_block,
+        posts_block=raw_posts_block,
         limit=limit,
         format_instructions=format_instructions,
     )
@@ -54,6 +55,7 @@ def generate_idea_node(state: PlanningState) -> dict:
         state['social_insight'],
         state['profile_insight'],
         state['raw_products'],
+        state['raw_posts'],
         state['idea_limit'],
         format_instructions=parser.get_format_instructions(),
     )
