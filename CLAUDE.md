@@ -38,10 +38,35 @@ The system has two independent pipelines:
 
 A LangGraph graph with `PlanningState` as the shared state (defined in `src/agents/schemas/state.py`). All nodes read from and write to this state:
 
-```
-get_profile → get_posts → get_products
-    → analysis_profile_insight → analysis_social_insight
-    → generate_idea → scoring_idea
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+        __start__([<p>__start__</p>]):::first
+        analysis_profile_insight_node(analysis_profile_insight_node)
+        analysis_social_insight_node(analysis_social_insight_node)
+        generate_idea_node(generate_idea_node)
+        get_posts_node(get_posts_node)
+        get_products_node(get_products_node)
+        get_profile_node(get_profile_node)
+        scoring_idea_node(scoring_idea_node)
+        __end__([<p>__end__</p>]):::last
+        __start__ --> get_posts_node;
+        __start__ --> get_products_node;
+        __start__ --> get_profile_node;
+        analysis_profile_insight_node --> generate_idea_node;
+        analysis_social_insight_node --> generate_idea_node;
+        generate_idea_node --> scoring_idea_node;
+        get_posts_node --> analysis_social_insight_node;
+        get_products_node --> analysis_social_insight_node;
+        get_profile_node --> analysis_profile_insight_node;
+        scoring_idea_node --> __end__;
+        classDef default fill:#f2f0ff,line-height:1.2
+        classDef first fill-opacity:0
+        classDef last fill:#bfb6fc
 ```
 
 Node files live in `src/agents/nodes/planning/`. Each node is a standalone function that takes and returns `PlanningState`.

@@ -4,10 +4,35 @@ An AI-powered agent system that crawls Threads (Meta) posts, analyzes social tre
 
 ## How It Works
 
-```
-Threads Posts ──┐
-                ├──► Planning Agent (LangGraph) ──► Scored Content Ideas ──► DB
-Products ───────┘
+```mermaid
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+        __start__([<p>__start__</p>]):::first
+        analysis_profile_insight_node(analysis_profile_insight_node)
+        analysis_social_insight_node(analysis_social_insight_node)
+        generate_idea_node(generate_idea_node)
+        get_posts_node(get_posts_node)
+        get_products_node(get_products_node)
+        get_profile_node(get_profile_node)
+        scoring_idea_node(scoring_idea_node)
+        __end__([<p>__end__</p>]):::last
+        __start__ --> get_posts_node;
+        __start__ --> get_products_node;
+        __start__ --> get_profile_node;
+        analysis_profile_insight_node --> generate_idea_node;
+        analysis_social_insight_node --> generate_idea_node;
+        generate_idea_node --> scoring_idea_node;
+        get_posts_node --> analysis_social_insight_node;
+        get_products_node --> analysis_social_insight_node;
+        get_profile_node --> analysis_profile_insight_node;
+        scoring_idea_node --> __end__;
+        classDef default fill:#f2f0ff,line-height:1.2
+        classDef first fill-opacity:0
+        classDef last fill:#bfb6fc
 ```
 
 The **Planning Agent** runs a multi-step pipeline:
