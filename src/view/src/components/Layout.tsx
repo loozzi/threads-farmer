@@ -14,6 +14,7 @@ import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined'
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined'
 import TravelExploreOutlinedIcon from '@mui/icons-material/TravelExploreOutlined'
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/generate', label: 'Tạo ý tưởng', icon: <AutoAwesomeOutlinedIcon /> },
   { to: '/products', label: 'Sản phẩm', icon: <Inventory2OutlinedIcon /> },
   { to: '/posts', label: 'Bài viết', icon: <ArticleOutlinedIcon /> },
+  { to: '/accounts', label: 'Tài khoản', icon: <ManageAccountsOutlinedIcon /> },
   { to: '/crawler', label: 'Crawler', icon: <TravelExploreOutlinedIcon /> },
 ]
 

@@ -1,7 +1,7 @@
 import uvicorn
 from fastapi import FastAPI
 
-from src.api.routers import crawler, ideas, posts, products
+from src.api.routers import accounts, crawler, ideas, posts, products
 
 app = FastAPI(
     title="Threads Farmer API",
@@ -13,6 +13,7 @@ app.include_router(ideas.router, prefix="/api/v1")
 app.include_router(products.router, prefix="/api/v1")
 app.include_router(posts.router, prefix="/api/v1")
 app.include_router(crawler.router, prefix="/api/v1")
+app.include_router(accounts.router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["Health"])

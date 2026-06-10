@@ -64,6 +64,28 @@ export interface CreateProductRequest {
   product_url: string
 }
 
+export type AccountStatus = 'active' | 'inactive' | 'banned'
+
+export interface AccountResponse {
+  id: number
+  username: string
+  display_name: string | null
+  cookie: string | null
+  added_at: string
+  post_count: number
+  style: string | null
+  status: string
+}
+
+export interface AccountFormData {
+  username: string
+  display_name: string | null
+  cookie: string | null
+  post_count: number
+  style: string | null
+  status: AccountStatus
+}
+
 export interface CrawlerRunRequest {
   num_posts: number
   csrftoken: string

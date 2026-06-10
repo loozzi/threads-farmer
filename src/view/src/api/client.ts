@@ -40,6 +40,8 @@ export const api = {
   get: <T>(path: string) => request<T>(`${BASE}${path}`),
   post: <T>(path: string, body: unknown) =>
     request<T>(`${BASE}${path}`, { method: 'POST', body: JSON.stringify(body) }),
+  put: <T>(path: string, body: unknown) =>
+    request<T>(`${BASE}${path}`, { method: 'PUT', body: JSON.stringify(body) }),
   patch: <T>(path: string) => request<T>(`${BASE}${path}`, { method: 'PATCH' }),
   delete: (path: string) => request<void>(`${BASE}${path}`, { method: 'DELETE' }),
 }

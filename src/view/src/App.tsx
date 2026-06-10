@@ -10,6 +10,7 @@ import IdeasPage from './pages/IdeasPage'
 import GeneratePage from './pages/GeneratePage'
 import ProductsPage from './pages/ProductsPage'
 import PostsPage from './pages/PostsPage'
+import AccountsPage from './pages/AccountsPage'
 import CrawlerPage from './pages/CrawlerPage'
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
               <Route path="/generate" element={<GeneratePage />} />
               <Route path="/products" element={<ProductsPage />} />
               <Route path="/posts" element={<PostsPage />} />
+              <Route path="/accounts" element={<AccountsPage />} />
               <Route path="/crawler" element={<CrawlerPage />} />
             </Routes>
           </Layout>

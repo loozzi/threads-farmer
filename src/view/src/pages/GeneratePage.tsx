@@ -9,10 +9,17 @@ import Typography from '@mui/material/Typography'
 import CircularProgress from '@mui/material/CircularProgress'
 import Chip from '@mui/material/Chip'
 import Checkbox from '@mui/material/Checkbox'
+import MenuItem from '@mui/material/MenuItem'
 import Pagination from '@mui/material/Pagination'
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import { api, buildQuery, ApiError } from '../api/client'
-import type { GenerateResponse, IdeaResponse, PostResponse, Pagination as Paged } from '../api/types'
+import type {
+  AccountResponse,
+  GenerateResponse,
+  IdeaResponse,
+  PostResponse,
+  Pagination as Paged,
+} from '../api/types'
 import ResizableTable from '../components/ResizableTable'
 import type { ColumnDef } from '../components/ResizableTable'
 import PageHeader from '../components/PageHeader'
@@ -33,6 +40,10 @@ export default function GeneratePage() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GenerateResponse | null>(null)
   const [resultDetail, setResultDetail] = useState<IdeaResponse | null>(null)
+
+  // Combobox tài khoản Threads: '' = không chọn, nhập profile thủ công
+  const [accounts, setAccounts] = useState<AccountResponse[]>([])
+  const [selectedAccountId, setSelectedAccountId] = useState('')
 
   // Bảng chọn post để phân tích
   const [posts, setPosts] = useState<Paged<PostResponse> | null>(null)
@@ -59,6 +70,25 @@ export default function GeneratePage() {
   useEffect(() => {
     loadPosts()
   }, [loadPosts])
+
+  useEffect(() => {
+    api
+      .get<Paged<AccountResponse>>(`/accounts${buildQuery({ page: 1, size: 100 })}`)
+      .then((res) => setAccounts(res.items))
+      .catch(() => {
+        // không có tài khoản cũng không sao — vẫn nhập profile thủ công được
+      })
+  }, [])
+
+  const selectAccount = (value: string) => {
+    setSelectedAccountId(value)
+    if (!value) return
+    const acc = accounts.find((a) => a.id === Number(value))
+    if (acc) {
+      setProfileId(acc.username)
+      if (acc.style) setIdeaStyle(acc.style)
+    }
+  }
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -186,9 +216,28 @@ export default function GeneratePage() {
           <Paper sx={{ p: 3 }}>
             <Stack spacing={2}>
               <TextField
+                select
+                label="Tài khoản Threads"
+                value={selectedAccountId}
+                onChange={(e) => selectAccount(e.target.value)}
+                helperText="Chọn tài khoản để tự điền profile và phong cách, hoặc nhập thủ công bên dưới"
+                fullWidth
+              >
+                <MenuItem value="">Không chọn — nhập thủ công</MenuItem>
+                {accounts.map((acc) => (
+                  <MenuItem key={acc.id} value={String(acc.id)}>
+                    @{acc.username}
+                    {acc.display_name ? ` — ${acc.display_name}` : ''}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
                 label="Profile ID"
                 value={profileId}
-                onChange={(e) => setProfileId(e.target.value)}
+                onChange={(e) => {
+                  setProfileId(e.target.value)
+                  setSelectedAccountId('')
+                }}
                 required
                 fullWidth
               />
