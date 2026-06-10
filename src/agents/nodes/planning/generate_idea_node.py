@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from src.agents.prompts.prompt_manager import load_prompt
 from src.agents.schemas import Idea, PlanningState, Post, Product
 from src.agents.utils.post_format_prompt import get_post_format
+from src.agents.utils.token_tracker import extract_usage
 from src.core.logger import get_logger
 from src.third_party.llm_factory import get_llm
 
@@ -63,9 +64,11 @@ def generate_idea_node(state: PlanningState) -> dict:
 
     logger.info("Inject insight into prompt successfully. Start generate ideas...")
 
-    result: IdeaList = (llm | parser).invoke([
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=user_prompt),
-    ])
+    messages = [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
+    raw = llm.invoke(messages)
+    result: IdeaList = parser.invoke(raw)
 
-    return {"ideas": result.ideas}
+    return {
+        "ideas": result.ideas,
+        "token_usage": [extract_usage(raw, "generate_idea")],
+    }

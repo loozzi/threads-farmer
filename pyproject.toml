@@ -16,6 +16,6 @@ dependencies = [
     "alembic",
     "psycopg2-binary",
     "langchain>=1.3.4",
-    "gradio>=6.17.3",
+    "fastapi[standard]>=0.115.0",
 ]
 

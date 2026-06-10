@@ -4,6 +4,7 @@ from typing import List, Tuple
 from src.agents.schemas import PlanningState, Post
 from src.agents.prompts.prompt_manager import load_prompt
 from src.agents.utils.post_format_prompt import get_post_format
+from src.agents.utils.token_tracker import extract_usage
 from src.third_party.llm_factory import get_llm
 from src.core.logger import get_logger
 
@@ -48,5 +49,6 @@ def analysis_profile_insight_node(state: PlanningState) -> PlanningState:
     logger.info("Invoke llm success")
 
     return {
-        "profile_insight": insight.content
+        "profile_insight": insight.content,
+        "token_usage": [extract_usage(insight, "analysis_profile_insight")],
     }

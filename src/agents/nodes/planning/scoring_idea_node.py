@@ -6,6 +6,7 @@ from langchain_core.output_parsers import PydanticOutputParser
 
 from src.agents.schemas import PlanningState, Idea, ScoredIdea
 from src.agents.prompts.prompt_manager import load_prompt
+from src.agents.utils.token_tracker import extract_usage
 from src.third_party.llm_factory import get_llm
 from src.core.logger import get_logger
 
@@ -50,11 +51,13 @@ def scoring_idea_node(state: PlanningState) -> dict:
 
     logger.info("Scoring %d ideas...", len(state["ideas"]))
 
-    result: ScoredIdeaList = (llm | parser).invoke([
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=formated_prompt),
-    ])
+    messages = [SystemMessage(content=system_prompt), HumanMessage(content=formated_prompt)]
+    raw = llm.invoke(messages)
+    result: ScoredIdeaList = parser.invoke(raw)
 
-    logger.info(f"Scoring ideas success: {len(state["ideas"])} ideas")
+    logger.info(f"Scoring ideas success: {len(state['ideas'])} ideas")
 
-    return {"scored_ideas": result.scored_ideas}
+    return {
+        "scored_ideas": result.scored_ideas,
+        "token_usage": [extract_usage(raw, "scoring_idea")],
+    }

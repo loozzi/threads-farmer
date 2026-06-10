@@ -18,8 +18,20 @@ docker-compose up -d
 # Run crawler manually
 uv run python -m src.crawler.threads_scraper
 
-# Run app
+# Run API server (FastAPI + uvicorn, auto-reload)
 uv run python -m src.main
+# Docs available at http://localhost:8000/docs
+
+# Seed products table with sample data
+uv run python -m scripts.seed_products
+
+# Export all DB tables to JSONL (default: ./exports/)
+uv run python -m scripts.export_db
+uv run python -m scripts.export_db --output-dir ./backup/2026-06-08
+uv run python -m scripts.export_db --tables posts products ideas
+
+# Import JSONL back into DB
+uv run python -m scripts.import_db
 ```
 
 Default `DATABASE_URL` falls back to SQLite (`sqlite:///./threads_farmer.db`) if not set — useful for local dev without Docker.
@@ -71,7 +83,21 @@ graph TD;
 
 Node files live in `src/agents/nodes/planning/`. Each node is a standalone function that takes and returns `PlanningState`.
 
-LLM access goes through `get_llm()` in `src/third_party/llm_factory.py` — it reads `LLM_PROVIDER` from settings and returns a `BaseChatModel`. Results are cached via `@lru_cache`. Switching providers is done via env var, not code changes.
+**Graph inputs** (passed to `ainvoke`): `profile_id`, `idea_limit`, `idea_style`, `token_usage: []`.
+
+**Scoring dimensions** (`ScoredIdea`): `relevance_score`, `tone_score`, `creativity_score`, `affiliate_naturalness_score`, `virality_hook_score`, `cta_clarity_score`.
+
+### Prompts
+
+Prompt files are `.md` files under `src/agents/prompts/<module>/`. They are loaded by `load_prompt(module, prompt_name)` in `src/agents/prompts/prompt_manager.py` — each node calls this directly and uses `.format(...)` for interpolation. System and user prompts are separate files (e.g. `generate_idea_system_prompt.md` / `generate_idea_prompt.md`).
+
+### LLM access
+
+`get_llm()` in `src/third_party/llm_factory.py` returns a cached `BaseChatModel` keyed by `(provider, model, temperature)` via `@lru_cache`. The nodes currently call `get_llm(provider='openai', model='gemini-advanced')` — this intentionally uses an OpenAI-compatible client pointed at a proxy that serves a Gemini model. To switch providers globally, change `LLM_PROVIDER` in `.env` and update the `get_llm(...)` calls in the affected nodes.
+
+### Token tracking
+
+Each node calls `extract_usage(raw, "node_name")` from `src/agents/utils/token_tracker.py` and appends the result to `state["token_usage"]` (an `Annotated[List, operator.add]` field — LangGraph merges all node contributions automatically). After the graph run, `write_token_log()` saves a JSON file to `logs/token_usage/<profile>_<timestamp>.json`, and `summarize_token_usage()` returns a Markdown table shown in the Gradio UI.
 
 ### Key schema boundary
 
@@ -92,10 +118,15 @@ Two session helpers in `src/core/database.py`:
 
 Both auto-commit on success and rollback on exception. `expire_on_commit=False` is set so ORM objects remain accessible after commit without re-querying.
 
+### UI
+
+`src/main.py` is a Gradio app with two tabs: **Generate Ideas** (runs the planning graph, shows a scored idea table and token usage summary, saves to DB) and **Browse Ideas** (queries the `ideas` table with optional profile filter).
+
 ## Configuration
 
 All settings are in `src/core/config.py` via `pydantic-settings`. Loaded from `.env`. Key groups:
 
-- `DATABASE_URL` + pool settings (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, etc.)
+- `DATABASE_URL` + pool settings (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE`, `DB_POOL_PRE_PING`)
 - `LLM_PROVIDER` = `"openai"` | `"gemini"` + provider-specific keys and model names
+- `OPENAI_BASE_URL` / `GEMINI_BASE_URL` — set these to route through a proxy or custom endpoint
 - `DEBUG=true` enables SQLAlchemy query echo

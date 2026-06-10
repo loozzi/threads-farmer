@@ -1,4 +1,5 @@
-from typing import Any, List
+import operator
+from typing import Annotated, Any, List
 
 from langgraph.graph import MessagesState
 
@@ -22,3 +23,5 @@ class PlanningState(MessagesState):
 
     ideas: List[Idea]
     scored_ideas: List[ScoredIdea]
+
+    token_usage: Annotated[List[dict], operator.add]
