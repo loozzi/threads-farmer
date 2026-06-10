@@ -54,18 +54,19 @@ export default function GeneratePage() {
   const [sortBy, setSortBy] = useState('likes')
   const [order, setOrder] = useState<'asc' | 'desc'>('desc')
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [pageSize, setPageSize] = useState(10)
 
   const loadPosts = useCallback(async () => {
     setPostsLoading(true)
     try {
-      const query = buildQuery({ page, size: 10, username, sort_by: sortBy, order })
+      const query = buildQuery({ page, size: pageSize, username, sort_by: sortBy, order })
       setPosts(await api.get<Paged<PostResponse>>(`/posts${query}`))
     } catch (e) {
       toast(e instanceof ApiError ? `Lỗi tải bài viết: ${e.message}` : 'Không kết nối được API', 'error')
     } finally {
       setPostsLoading(false)
     }
-  }, [page, username, sortBy, order, toast])
+  }, [page, pageSize, username, sortBy, order, toast])
 
   useEffect(() => {
     loadPosts()
@@ -285,13 +286,24 @@ export default function GeneratePage() {
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 8 }}>
-          <Stack direction="row" spacing={1.5} sx={{ mb: 1.5, alignItems: 'center' }}>
+          <Stack direction="row" spacing={1.5} sx={{ mb: 1.5, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
             <TextField
               label="Lọc theo username"
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
               sx={{ width: 220 }}
             />
+            <TextField
+              select
+              label="Số bài/trang"
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}
+              sx={{ width: 130 }}
+            >
+              {[10, 20, 50, 100].map((n) => (
+                <MenuItem key={n} value={n}>{n} bài</MenuItem>
+              ))}
+            </TextField>
             <Typography variant="caption" color="text.secondary">
               Tick chọn bài viết để phân tích (giữ được lựa chọn khi chuyển trang)
             </Typography>
