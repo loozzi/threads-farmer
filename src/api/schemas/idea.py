@@ -24,6 +24,10 @@ class GenerateRequest(BaseModel):
     profile_id: str
     idea_limit: int = Field(default=10, ge=1, le=30)
     idea_style: str = ""
+    post_ids: list[int] = Field(
+        default_factory=list,
+        description="DB IDs của posts muốn phân tích. Để trống = tự động chọn theo engagement.",
+    )
 
 
 class GenerateResponse(BaseModel):

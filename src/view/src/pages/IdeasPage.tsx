@@ -4,17 +4,10 @@ import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import MenuItem from '@mui/material/MenuItem'
 import Pagination from '@mui/material/Pagination'
-import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
-import Dialog from '@mui/material/Dialog'
-import DialogTitle from '@mui/material/DialogTitle'
-import DialogContent from '@mui/material/DialogContent'
-import DialogActions from '@mui/material/DialogActions'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import Divider from '@mui/material/Divider'
-import Link from '@mui/material/Link'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined'
 import { api, buildQuery, ApiError } from '../api/client'
@@ -23,28 +16,8 @@ import ResizableTable from '../components/ResizableTable'
 import type { ColumnDef } from '../components/ResizableTable'
 import PageHeader from '../components/PageHeader'
 import ConfirmDialog from '../components/ConfirmDialog'
+import IdeaDetailDialog, { SCORE_LABELS, avgScore, formatDate } from '../components/IdeaDetailDialog'
 import { useToast } from '../components/ToastProvider'
-
-const SCORE_LABELS: Record<string, string> = {
-  relevance_score: 'Liên quan',
-  tone_score: 'Giọng điệu',
-  creativity_score: 'Sáng tạo',
-  affiliate_naturalness_score: 'Tự nhiên (affiliate)',
-  virality_hook_score: 'Hook viral',
-  cta_clarity_score: 'CTA rõ ràng',
-}
-
-function avgScore(scores: Record<string, number> | null): number | null {
-  if (!scores) return null
-  const values = Object.values(scores).filter((v) => typeof v === 'number')
-  if (values.length === 0) return null
-  return values.reduce((a, b) => a + b, 0) / values.length
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return '—'
-  return new Date(value).toLocaleString('vi-VN')
-}
 
 export default function IdeasPage() {
   const toast = useToast()
@@ -278,90 +251,26 @@ export default function IdeasPage() {
         </Box>
       )}
 
-      <Dialog open={detail !== null} onClose={() => setDetail(null)} maxWidth="md" fullWidth>
-        {detail && (
+      <IdeaDetailDialog
+        idea={detail}
+        onClose={() => setDetail(null)}
+        actions={(idea) => (
           <>
-            <DialogTitle>
-              #{detail.id} — {detail.title}
-            </DialogTitle>
-            <DialogContent dividers>
-              <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
-                <Chip label={detail.category} size="small" variant="outlined" />
-                <Chip label={`Profile: ${detail.profile_id}`} size="small" variant="outlined" />
-                {detail.is_executed ? (
-                  <Chip label={`Đã đăng lúc ${formatDate(detail.executed_at)}`} size="small" color="primary" />
-                ) : (
-                  <Chip label="Chưa đăng" size="small" variant="outlined" />
-                )}
-                {detail.scheduled_at && (
-                  <Chip label={`Lịch: ${formatDate(detail.scheduled_at)}`} size="small" variant="outlined" />
-                )}
-              </Stack>
-              <Typography variant="subtitle2" gutterBottom>
-                Nội dung
-              </Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', mb: 2 }}>
-                {detail.content}
-              </Typography>
-              {detail.product_url && (
-                <Typography variant="body2" sx={{ mb: 2 }}>
-                  Sản phẩm:{' '}
-                  <Link href={detail.product_url} target="_blank" rel="noreferrer">
-                    {detail.product_url}
-                  </Link>
-                </Typography>
-              )}
-              {detail.image_candidates && detail.image_candidates.length > 0 && (
-                <>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Gợi ý hình ảnh
-                  </Typography>
-                  <Box component="ul" sx={{ mt: 0, mb: 2, pl: 3 }}>
-                    {detail.image_candidates.map((img, i) => (
-                      <li key={i}>
-                        <Typography variant="body2">{img}</Typography>
-                      </li>
-                    ))}
-                  </Box>
-                </>
-              )}
-              {detail.scores && (
-                <>
-                  <Divider sx={{ my: 2 }} />
-                  <Typography variant="subtitle2" gutterBottom>
-                    Điểm đánh giá
-                  </Typography>
-                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-                    {Object.entries(detail.scores).map(([key, value]) => (
-                      <Chip
-                        key={key}
-                        label={`${SCORE_LABELS[key] ?? key}: ${value}`}
-                        size="small"
-                        variant="outlined"
-                      />
-                    ))}
-                  </Stack>
-                </>
-              )}
-            </DialogContent>
-            <DialogActions sx={{ px: 3, py: 2 }}>
-              <Button color="inherit" startIcon={<DeleteOutlineIcon />} onClick={() => setDeleteTarget(detail)}>
-                Xoá
+            <Button color="inherit" startIcon={<DeleteOutlineIcon />} onClick={() => setDeleteTarget(idea)}>
+              Xoá
+            </Button>
+            {!idea.is_executed && (
+              <Button
+                variant="contained"
+                startIcon={<CheckCircleOutlineIcon />}
+                onClick={() => markExecuted(idea)}
+              >
+                Đánh dấu đã đăng
               </Button>
-              {!detail.is_executed && (
-                <Button
-                  variant="contained"
-                  startIcon={<CheckCircleOutlineIcon />}
-                  onClick={() => markExecuted(detail)}
-                >
-                  Đánh dấu đã đăng
-                </Button>
-              )}
-              <Button onClick={() => setDetail(null)}>Đóng</Button>
-            </DialogActions>
+            )}
           </>
         )}
-      </Dialog>
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

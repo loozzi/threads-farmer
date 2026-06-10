@@ -32,6 +32,7 @@ async def generate_ideas(req: GenerateRequest, db: Session = Depends(get_db)):
         "profile_id": req.profile_id,
         "idea_limit": req.idea_limit,
         "idea_style": req.idea_style,
+        "selected_post_ids": req.post_ids,
         "token_usage": [],
     })
 

@@ -14,7 +14,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 
 export interface ColumnDef<T> {
   key: string
-  label: string
+  label: ReactNode
   width: number
   sortable?: boolean
   render: (row: T) => ReactNode

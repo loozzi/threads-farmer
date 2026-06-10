@@ -47,6 +47,7 @@ export interface GenerateRequest {
   profile_id: string
   idea_limit: number
   idea_style: string
+  post_ids: number[]
 }
 
 export interface GenerateResponse {

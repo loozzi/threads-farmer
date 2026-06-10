@@ -13,6 +13,7 @@ class PlanningState(MessagesState):
     profile_id: str
     idea_limit: int
     idea_style: str
+    selected_post_ids: List[int]
 
     raw_posts: List[Post]
     raw_products: List[Product]

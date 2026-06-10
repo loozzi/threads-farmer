@@ -37,7 +37,13 @@ def get_posts(
     return [Post.model_validate(row.__dict__) for row in rows]
 
 
+def get_posts_by_ids(db: Session, ids: list[int]) -> List[Post]:
+    rows = db.query(PostModel).filter(PostModel.id.in_(ids)).all()
+    return [Post.model_validate(row.__dict__) for row in rows]
+
+
 def get_posts_node(state: PlanningState) -> dict:
+    selected_ids = state.get("selected_post_ids") or []
     with db_session() as db:
-        posts = get_posts(db)
+        posts = get_posts_by_ids(db, selected_ids) if selected_ids else get_posts(db)
     return {"raw_posts": posts}
