@@ -8,6 +8,7 @@ import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
+import Checkbox from '@mui/material/Checkbox'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined'
 import { api, buildQuery, ApiError } from '../api/client'
@@ -33,6 +34,8 @@ export default function IdeasPage() {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc')
   const [detail, setDetail] = useState<IdeaResponse | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<IdeaResponse | null>(null)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -94,6 +97,11 @@ export default function IdeasPage() {
     try {
       await api.delete(`/ideas/${deleteTarget.id}`)
       toast(`Đã xoá ý tưởng #${deleteTarget.id}`)
+      setSelected((prev) => {
+        const next = new Set(prev)
+        next.delete(deleteTarget.id)
+        return next
+      })
       setDeleteTarget(null)
       setDetail(null)
       load()
@@ -102,7 +110,64 @@ export default function IdeasPage() {
     }
   }
 
+  const toggle = (id: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const pageIds = data?.items.map((r) => r.id) ?? []
+  const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id))
+  const somePageSelected = pageIds.some((id) => selected.has(id))
+
+  const togglePage = () => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allPageSelected) pageIds.forEach((id) => next.delete(id))
+      else pageIds.forEach((id) => next.add(id))
+      return next
+    })
+  }
+
+  const bulkDelete = async () => {
+    try {
+      const res = await api.post<{ deleted: number }>('/ideas/bulk-delete', { ids: [...selected] })
+      toast(`Đã xoá ${res.deleted} ý tưởng`)
+      setSelected(new Set())
+      setBulkConfirmOpen(false)
+      load()
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Lỗi không xác định', 'error')
+    }
+  }
+
   const columns: ColumnDef<IdeaResponse>[] = [
+    {
+      key: 'select',
+      label: (
+        <Checkbox
+          size="small"
+          checked={allPageSelected}
+          indeterminate={somePageSelected && !allPageSelected}
+          onChange={togglePage}
+          onClick={(e) => e.stopPropagation()}
+          sx={{ p: 0 }}
+        />
+      ),
+      width: 50,
+      render: (r) => (
+        <Checkbox
+          size="small"
+          checked={selected.has(r.id)}
+          onChange={() => toggle(r.id)}
+          onClick={(e) => e.stopPropagation()}
+          sx={{ p: 0 }}
+        />
+      ),
+    },
     { key: 'id', label: 'ID', width: 70, sortable: true, render: (r) => r.id },
     { key: 'title', label: 'Tiêu đề', width: 280, render: (r) => r.title },
     {
@@ -167,6 +232,22 @@ export default function IdeasPage() {
       <PageHeader
         title="Ý tưởng"
         subtitle={data ? `${data.total} ý tưởng` : undefined}
+        actions={
+          selected.size > 0 ? (
+            <Stack direction="row" spacing={1}>
+              <Button color="inherit" onClick={() => setSelected(new Set())}>
+                Bỏ chọn
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<DeleteOutlineIcon />}
+                onClick={() => setBulkConfirmOpen(true)}
+              >
+                Xoá đã chọn ({selected.size})
+              </Button>
+            </Stack>
+          ) : undefined
+        }
       />
       <Stack direction="row" spacing={1.5} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1.5 }}>
         <TextField
@@ -278,6 +359,14 @@ export default function IdeasPage() {
         message={`Bạn chắc chắn muốn xoá ý tưởng #${deleteTarget?.id} — "${deleteTarget?.title}"? Hành động này không hoàn tác được.`}
         onConfirm={deleteIdea}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={bulkConfirmOpen}
+        title="Xoá hàng loạt"
+        message={`Bạn chắc chắn muốn xoá ${selected.size} ý tưởng đã chọn? Hành động này không hoàn tác được.`}
+        onConfirm={bulkDelete}
+        onClose={() => setBulkConfirmOpen(false)}
       />
     </Box>
   )

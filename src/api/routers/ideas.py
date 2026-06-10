@@ -11,7 +11,12 @@ from src.agents.schemas import Idea as IdeaSchema
 from src.agents.utils.token_tracker import summarize_token_usage, write_token_log
 from src.api.deps import get_db
 from src.api.schemas.common import Pagination
-from src.api.schemas.idea import GenerateRequest, GenerateResponse, IdeaResponse
+from src.api.schemas.idea import (
+    BulkDeleteRequest,
+    GenerateRequest,
+    GenerateResponse,
+    IdeaResponse,
+)
 from src.models.idea import Idea as IdeaModel
 
 router = APIRouter(prefix="/ideas", tags=["Ideas"])
@@ -118,6 +123,18 @@ def list_ideas(
         size=size,
         pages=(total + size - 1) // size,
     )
+
+
+@router.post("/bulk-delete")
+def bulk_delete_ideas(req: BulkDeleteRequest, db: Session = Depends(get_db)):
+    """Xoá nhiều idea theo danh sách ID. Trả về số bản ghi đã xoá."""
+    deleted = (
+        db.query(IdeaModel)
+        .filter(IdeaModel.id.in_(req.ids))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted": deleted}
 
 
 @router.get("/{idea_id}", response_model=IdeaResponse)

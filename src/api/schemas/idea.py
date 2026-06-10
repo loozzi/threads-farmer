@@ -30,6 +30,10 @@ class GenerateRequest(BaseModel):
     )
 
 
+class BulkDeleteRequest(BaseModel):
+    ids: list[int] = Field(..., min_length=1)
+
+
 class GenerateResponse(BaseModel):
     generated: int
     ideas: list[IdeaResponse]
