@@ -21,3 +21,16 @@ class Account(Base):
     post_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     style: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="active")
+
+    # Threads publisher
+    backend: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="official", server_default="official"
+    )
+    threads_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    access_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def has_token(self) -> bool:
+        return bool(self.access_token)

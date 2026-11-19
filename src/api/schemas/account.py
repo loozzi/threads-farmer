@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 AccountStatus = Literal["active", "inactive", "banned"]
+AccountBackend = Literal["official", "cookie"]
 
 
 class AccountResponse(BaseModel):
@@ -17,6 +18,11 @@ class AccountResponse(BaseModel):
     post_count: int
     style: str | None = None
     status: str
+    # Token Threads không bao giờ được trả ra — chỉ báo trạng thái.
+    backend: str = "official"
+    threads_user_id: str | None = None
+    token_expires_at: datetime | None = None
+    has_token: bool = False
 
 
 class CreateAccountRequest(BaseModel):
@@ -26,6 +32,7 @@ class CreateAccountRequest(BaseModel):
     post_count: int = Field(default=0, ge=0)
     style: str | None = None
     status: AccountStatus = "active"
+    backend: AccountBackend = "official"
 
 
 class UpdateAccountRequest(BaseModel):
@@ -37,3 +44,4 @@ class UpdateAccountRequest(BaseModel):
     post_count: int | None = Field(default=None, ge=0)
     style: str | None = None
     status: AccountStatus | None = None
+    backend: AccountBackend | None = None
