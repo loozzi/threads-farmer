@@ -1,7 +1,9 @@
 import uvicorn
 from fastapi import FastAPI
 
-from src.api.routers import accounts, crawler, ideas, posts, products, threads, threads_auth
+from src.api.routers import (
+    accounts, approvals, crawler, ideas, personas, posts, products, threads, threads_auth,
+)
 
 app = FastAPI(
     title="Threads Farmer API",
@@ -16,6 +18,8 @@ app.include_router(crawler.router, prefix="/api/v1")
 app.include_router(accounts.router, prefix="/api/v1")
 app.include_router(threads_auth.router, prefix="/api/v1")
 app.include_router(threads.router, prefix="/api/v1")
+app.include_router(personas.router, prefix="/api/v1")
+app.include_router(approvals.router, prefix="/api/v1")
 threads.register_publisher_error_handlers(app)
 
 
