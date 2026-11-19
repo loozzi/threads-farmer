@@ -266,7 +266,7 @@ Posting and interacting go through the **official Threads API** (`src/publisher/
 - Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) → *Create app* → use case **Access the Threads API**.
 - In *Use cases → Access the Threads API → Customize*, enable the scopes:
   `threads_basic`, `threads_content_publish`, `threads_manage_replies`, `threads_read_replies`,
-  `threads_manage_insights`, `threads_manage_mentions`, `threads_keyword_search`, `threads_profile_discovery`.
+  `threads_manage_mentions`, `threads_manage_insights`, `threads_keyword_search`, `threads_delete`.
 - Copy the *Threads app ID* / *Threads app secret* into `.env`:
 
 ```env
