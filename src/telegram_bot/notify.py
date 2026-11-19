@@ -15,7 +15,7 @@ TIMEOUT = 10.0
 
 def send_admin_alert(text: str, *, client: httpx.Client | None = None) -> None:
     token = settings.TELEGRAM_BOT_TOKEN
-    if token is None or not settings.TELEGRAM_ADMIN_CHAT_IDS:
+    if token is None or not token.get_secret_value() or not settings.TELEGRAM_ADMIN_CHAT_IDS:
         return
     url = f"https://api.telegram.org/bot{token.get_secret_value()}/sendMessage"
     own = client is None

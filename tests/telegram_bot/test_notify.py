@@ -43,3 +43,12 @@ def test_alert_error_does_not_log_token(configured, caplog):
         notify.send_admin_alert("x")
     assert "abc123" not in caplog.text
     assert caplog.text.count("Gửi cảnh báo Telegram thất bại") == 2
+
+
+@respx.mock
+def test_alert_noop_with_empty_token(monkeypatch):
+    monkeypatch.setattr(settings, "TELEGRAM_BOT_TOKEN", SecretStr(""))
+    monkeypatch.setattr(settings, "TELEGRAM_ADMIN_CHAT_IDS", [11])
+    route = respx.post("https://api.telegram.org/bot/sendMessage")
+    notify.send_admin_alert("x")
+    assert route.call_count == 0
