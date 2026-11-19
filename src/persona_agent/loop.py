@@ -34,7 +34,8 @@ ERROR_REPR_MAX = 300
 
 
 def _default_llm(persona: Persona) -> BaseChatModel:
-    return get_llm(provider=settings.PERSONA_LLM_PROVIDER, model=persona.llm_model or settings.PERSONA_LLM_MODEL)
+    return get_llm(provider=settings.PERSONA_LLM_PROVIDER, model=persona.llm_model or settings.PERSONA_LLM_MODEL,
+                   temperature=settings.PERSONA_LLM_TEMPERATURE)
 
 
 def _utcnow() -> datetime:
@@ -149,7 +150,11 @@ class PersonaLoop:
         deps = self.deps
         try:
             with deps.session_factory() as db:
-                wake_max = db.get(Persona, self.persona_id).wake_max
+                persona = db.get(Persona, self.persona_id)
+                if persona is None:
+                    logger.info("Persona %s không còn tồn tại, dừng vòng lặp", self.persona_id)
+                    return
+                wake_max = persona.wake_max
             await deps.sleep(deps.rng.uniform(0, wake_max * 60))
             while True:
                 try:
@@ -158,6 +163,9 @@ class PersonaLoop:
                     logger.exception("Lượt thức của persona %s lỗi ngoài dự kiến", self.persona_id)
                 with deps.session_factory() as db:
                     persona = db.get(Persona, self.persona_id)
+                    if persona is None:
+                        logger.info("Persona %s đã bị xoá, dừng vòng lặp", self.persona_id)
+                        return
                     seconds = self.next_sleep_seconds(persona, deps.now())
                 await deps.sleep(seconds)
         except asyncio.CancelledError:

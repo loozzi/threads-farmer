@@ -171,3 +171,38 @@ def test_skip_ends_session(db):
     assert wake(PersonaLoop(p.id, env.deps)) == "done"
     assert not any(c[0] == "publish_text" for c in env.fake.calls)
     assert _actions(db, "post") == []
+
+
+def test_run_forever_stops_when_persona_deleted_before_start(db):
+    p = make_persona(db)
+    env = Env(db)
+    db.delete(p)
+    db.flush()
+    asyncio.run(PersonaLoop(p.id, env.deps).run_forever())  # không AttributeError
+    assert env.sleeps == []
+
+
+def test_run_forever_stops_when_persona_deleted_while_sleeping(db):
+    p = make_persona(db)
+    env = Env(db)
+
+    async def sleep(s):
+        env.sleeps.append(s)
+        if len(env.sleeps) == 1:
+            db.delete(db.get(type(p), p.id))
+            db.flush()
+
+    env.deps.sleep = sleep
+    asyncio.run(PersonaLoop(p.id, env.deps).run_forever())
+    assert len(env.sleeps) == 1
+
+
+def test_default_llm_uses_persona_temperature(db, monkeypatch):
+    from src.core.config import settings
+    from src.persona_agent import loop as loop_mod
+
+    calls = []
+    monkeypatch.setattr(loop_mod, "get_llm", lambda **kw: calls.append(kw) or "llm")
+    monkeypatch.setattr(settings, "PERSONA_LLM_TEMPERATURE", 0.65)
+    assert loop_mod._default_llm(make_persona(db)) == "llm"
+    assert calls[0]["temperature"] == 0.65

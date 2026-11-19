@@ -64,6 +64,7 @@ def build_application(token: str) -> Application:
 
     async def push(_: ContextTypes.DEFAULT_TYPE) -> None:
         await logic.push_pending()
+        await logic.sync_decided()
 
     async def expire(_: ContextTypes.DEFAULT_TYPE) -> None:
         await logic.expire_job()

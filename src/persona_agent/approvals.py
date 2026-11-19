@@ -42,7 +42,8 @@ class ApprovalService:
         self.now = now
 
     def _get(self, item_id: int) -> ApprovalItem:
-        item = self.db.get(ApprovalItem, item_id)
+        # FOR UPDATE: API và Telegram duyệt cùng lúc thì một bên chờ rồi thấy status != pending
+        item = self.db.get(ApprovalItem, item_id, with_for_update=True)
         if item is None:
             raise ApprovalNotFound(f"approval {item_id} không tồn tại")
         return item

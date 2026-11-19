@@ -28,6 +28,8 @@ class ApprovalItem(Base):
     edited_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Các cặp "<chat_id>:<message_id>" ngăn bằng dấu phẩy (gửi tới mọi admin chat).
     telegram_message_id: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Lúc tin Telegram đã được sửa thành kết quả cuối (để đồng bộ quyết định từ API/hết hạn).
+    telegram_finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     result_post_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

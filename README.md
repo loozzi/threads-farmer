@@ -365,6 +365,7 @@ TELEGRAM_BOT_TOKEN=123456:ABC...        # from @BotFather
 TELEGRAM_ADMIN_CHAT_IDS=[123456789]     # who may approve
 PERSONA_LLM_PROVIDER=openai
 PERSONA_LLM_MODEL=gemini-advanced       # per-persona override: personas.llm_model
+PERSONA_LLM_TEMPERATURE=0.8            # creativity for personas only
 ```
 
 To find your chat id: send any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `message.chat.id`. Never commit or share the token.

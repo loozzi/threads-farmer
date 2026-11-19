@@ -156,3 +156,31 @@ def test_pause_resume_status_commands(env):
     assert p.paused is False
     assert run(env.logic.on_command(1, "pause", ["ai_do"])) == "Không tìm thấy nhân vật"
     assert run(env.logic.on_command(1, "pause", [])) == "Không tìm thấy nhân vật"
+
+
+def test_sync_decided_edits_messages_after_api_decision(env):
+    a = env.enqueue(text="duyệt qua API")
+    b = env.enqueue(text="bỏ qua API")
+    run(env.logic.push_pending())
+    api = env.logic.approval_factory(env.db)
+    api.approve(a.id)
+    api.reject(b.id)
+
+    run(env.logic.sync_decided())
+    texts = {(c, m): t for c, m, t, _ in env.bot.edits}
+    assert len(env.bot.edits) == 4  # 2 bản nháp × 2 admin
+    assert all(btn is None for *_, btn in env.bot.edits)
+    assert sum("✅ Đã đăng" in t for t in texts.values()) == 2
+    assert sum("🗑 Đã bỏ" in t for t in texts.values()) == 2
+
+    run(env.logic.sync_decided())
+    assert len(env.bot.edits) == 4  # không sửa lại lần nữa
+
+
+def test_sync_decided_skips_items_finalized_by_bot(env):
+    item = env.enqueue()
+    run(env.logic.push_pending())
+    run(env.logic.on_callback(1, f"rj:{item.id}"))
+    n = len(env.bot.edits)
+    run(env.logic.sync_decided())
+    assert len(env.bot.edits) == n

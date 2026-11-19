@@ -328,3 +328,10 @@ def test_get_status_and_products(tools, db, persona):
 def test_skip_ends(tools, ctx):
     assert call(tools, "skip", reason="mệt") == "OK"
     assert ctx.ended is True
+
+
+def test_comment_on_inbox_item_refused(tools, ctx, fake):
+    _inbox(ctx, _post("R1", text="trả lời bài của bạn"))
+    out = call(tools, "comment", post_id="R1", text="hay quá")
+    assert out.startswith("REFUSED") and "reply" in out
+    assert _publishes(fake) == []

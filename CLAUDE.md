@@ -164,5 +164,5 @@ All settings are in `src/core/config.py` via `pydantic-settings`. Loaded from `.
 - `OPENAI_BASE_URL` / `GEMINI_BASE_URL` — set these to route through a proxy or custom endpoint
 - `THREADS_APP_ID` / `THREADS_APP_SECRET` / `THREADS_REDIRECT_URI` / `THREADS_API_VERSION` — Meta app for the official Threads API (see README "Connecting to the Threads API")
 - `TELEGRAM_BOT_TOKEN` (secret — never log it) / `TELEGRAM_ADMIN_CHAT_IDS` — approval bot and alerts; an empty token disables alerts
-- `PERSONA_LLM_PROVIDER` / `PERSONA_LLM_MODEL` — default LLM for personas (`personas.llm_model` overrides per persona)
+- `PERSONA_LLM_PROVIDER` / `PERSONA_LLM_MODEL` / `PERSONA_LLM_TEMPERATURE` (default 0.8) — default LLM for personas (`personas.llm_model` overrides the model per persona; the temperature only applies to personas)
 - `DEBUG=true` enables SQLAlchemy query echo

@@ -82,3 +82,29 @@ def test_list_approvals_filter(client, db, svc):
     assert [x["id"] for x in client.get("/api/v1/approvals", params={"persona_id": p1.id}).json()] == [i1.id]
     assert [x["text"] for x in client.get("/api/v1/approvals").json()] == ["1", "2"]
     assert [x["id"] for x in client.get("/api/v1/approvals", params={"status": "rejected"}).json()] == [i3.id]
+
+
+def test_approve_expired_persists_expired_status(db, svc):
+    """get_db thật rollback khi có exception — trạng thái expired vẫn phải được lưu."""
+    from src.models import ApprovalItem
+
+    item = svc.enqueue(make_persona(db), kind="post", text="t", reason="affiliate")
+    item.expires_at = datetime(2026, 11, 18, tzinfo=timezone.utc)
+    db.commit()
+
+    def _db():
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+    app.dependency_overrides[get_db] = _db
+    app.dependency_overrides[get_approval_service] = lambda: svc
+    try:
+        r = TestClient(app).post(f"/api/v1/approvals/{item.id}/approve", json={})
+    finally:
+        app.dependency_overrides.clear()
+    assert r.status_code == 409
+    db.expire_all()
+    assert db.get(ApprovalItem, item.id).status == "expired"

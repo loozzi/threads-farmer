@@ -37,6 +37,15 @@ def _message_refs(item: ApprovalItem) -> list[tuple[int, int]]:
     return refs
 
 
+def _status_line(item: ApprovalItem) -> str:
+    return {
+        "approved": f"✅ Đã đăng {item.result_post_id}",
+        "failed": f"❌ Lỗi: {item.error}",
+        "rejected": "🗑 Đã bỏ",
+        "expired": "⌛ Hết hạn",
+    }.get(item.status, item.status)
+
+
 class BotLogic:
     def __init__(self, bot: BotPort, *, admin_chat_ids: list[int],
                  session_factory: Callable[[], AbstractContextManager[Session]],
@@ -83,6 +92,8 @@ class BotLogic:
                 await self.bot.edit(chat_id, msg_id, f"{text}\n\n{status_line}", None)
             except Exception as e:  # noqa: BLE001 — sửa tin lỗi không được chặn quyết định
                 logger.warning("Không sửa được tin Telegram: %s", type(e).__name__)
+        item.telegram_finalized_at = self.now()
+        db.flush()
 
     # ---- việc định kỳ ----
     async def push_pending(self) -> None:
@@ -100,10 +111,19 @@ class BotLogic:
                     item.telegram_message_id = ",".join(refs)
                     db.flush()
 
+    async def sync_decided(self) -> None:
+        """Sửa tin Telegram của bản nháp đã được quyết ở nơi khác (REST API)."""
+        with self.session_factory() as db:
+            items = db.scalars(select(ApprovalItem).where(
+                ApprovalItem.status != "pending", ApprovalItem.telegram_message_id.is_not(None),
+                ApprovalItem.telegram_finalized_at.is_(None)).order_by(ApprovalItem.id)).all()
+            for item in items:
+                await self._finalize(item, _status_line(item), db)
+
     async def expire_job(self) -> None:
         with self.session_factory() as db:
             for item in self.approval_factory(db).expire_due():
-                await self._finalize(item, "⌛ Hết hạn", db)
+                await self._finalize(item, _status_line(item), db)
 
     # ---- tương tác ----
     async def on_callback(self, chat_id: int, data: str) -> str:
@@ -119,13 +139,14 @@ class BotLogic:
             try:
                 if action == "ap":
                     res = approvals.approve(item_id)
-                    line = f"❌ Lỗi: {res.error}" if res.error else f"✅ Đã đăng {res.item.result_post_id}"
+                    line = _status_line(res.item)
                     await self._finalize(res.item, line, db)
                     return line
                 if action == "rj":
                     item = approvals.reject(item_id)
-                    await self._finalize(item, "🗑 Đã bỏ", db)
-                    return "🗑 Đã bỏ"
+                    line = _status_line(item)
+                    await self._finalize(item, line, db)
+                    return line
                 if action == "ed":
                     approvals._pending(item_id)
                     self.editing[chat_id] = item_id

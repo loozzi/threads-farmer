@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # Persona agent
     PERSONA_LLM_PROVIDER: str = "openai"
     PERSONA_LLM_MODEL: str = "gemini-advanced"
+    PERSONA_LLM_TEMPERATURE: float = 0.8  # chỉ cho persona; planning agent vẫn dùng OPENAI_TEMPERATURE
 
     # App
     APP_ENV: str = "development"

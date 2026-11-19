@@ -140,3 +140,18 @@ def test_list_filters(db, svc):
     svc.reject(i2.id)
     assert [i.id for i in svc.list()] == [i1.id]
     assert [i.id for i in svc.list(status=None, persona_id=p2.id)] == [i2.id]
+
+
+def test_decisions_lock_the_row(db, svc, monkeypatch):
+    """Duyệt đồng thời từ API và Telegram không được đăng hai lần: phải SELECT ... FOR UPDATE."""
+    item = svc.enqueue(make_persona(db), kind="post", text="t", reason="affiliate")
+    seen = []
+    real_get = db.get
+
+    def spy(entity, ident, **kw):
+        seen.append((entity.__name__, kw.get("with_for_update")))
+        return real_get(entity, ident, **kw)
+
+    monkeypatch.setattr(db, "get", spy)
+    svc.approve(item.id)
+    assert ("ApprovalItem", True) in seen

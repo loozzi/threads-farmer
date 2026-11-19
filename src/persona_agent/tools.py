@@ -244,6 +244,8 @@ def build_persona_tools(ctx: ToolContext) -> list[BaseTool]:
             target = ctx.seen_posts.get(post_id)
             if target is None:
                 return refuse(db, persona, "comment", "đọc bài trước (search_posts/read_thread)")
+            if post_id in ctx.inbox_ids:
+                return refuse(db, persona, "comment", "đây là mục trong inbox, dùng reply")
             if _same_user(target.username, persona.account.username):
                 return refuse(db, persona, "comment", "đây là bài của bạn, dùng reply")
             if (target.username or "").lower() in guards.system_usernames(db):
