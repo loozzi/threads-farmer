@@ -51,3 +51,38 @@ class ScriptedPublisher(FakePublisher):
     def search(self, query, limit=25):
         self._rec("search", query, limit)
         return self.pages.get("search", [])
+
+
+from langchain_core.language_models.chat_models import BaseChatModel  # noqa: E402
+from langchain_core.messages import AIMessage  # noqa: E402
+from langchain_core.outputs import ChatGeneration, ChatResult  # noqa: E402
+from pydantic import PrivateAttr  # noqa: E402
+
+
+class ScriptedChatModel(BaseChatModel):
+    """LLM giả: trả lần lượt các AIMessage cho sẵn; hết kịch bản → AIMessage("xong")."""
+
+    responses: list = []
+    error: Exception | None = None
+    _idx: int = PrivateAttr(default=0)
+
+    @property
+    def _llm_type(self) -> str:
+        return "scripted"
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs) -> ChatResult:
+        if self.error is not None:
+            raise self.error
+        if self._idx < len(self.responses):
+            msg = self.responses[self._idx]
+            self._idx += 1
+        else:
+            msg = AIMessage(content="xong")
+        return ChatResult(generations=[ChatGeneration(message=msg)])
+
+
+def tool_call(name: str, call_id: str = "c1", **args) -> AIMessage:
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
