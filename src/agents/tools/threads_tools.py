@@ -51,7 +51,7 @@ def build_threads_tools(
         return run(lambda s: s.reply(account_id, post_id, text))
 
     def threads_quote(post_id: str, text: str) -> str:
-        return run(lambda s: pub(s).quote(post_id, text))
+        return run(lambda s: s.quote(account_id, post_id, text))
 
     def threads_repost(post_id: str) -> str:
         return run(lambda s: pub(s).repost(post_id))

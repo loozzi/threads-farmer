@@ -72,7 +72,7 @@ def reply_post(account_id: int, post_id: str, body: TextRequest, svc: PublisherS
 
 @router.post("/posts/{post_id}/quote", response_model=PublishedPost)
 def quote_post(account_id: int, post_id: str, body: TextRequest, svc: PublisherService = Depends(get_service)):
-    return svc.for_account(account_id).quote(post_id, body.text)
+    return svc.quote(account_id, post_id, body.text)
 
 
 @router.post("/posts/{post_id}/repost", response_model=PublishedPost)

@@ -29,7 +29,7 @@ def refresh_all(db: Session, *, now: datetime | None = None) -> dict[str, int]:
     for account in accounts:
         before = account.token_refreshed_at
         try:
-            service.ensure_token(account)
+            service.ensure_token(account, strict=True)
         except PublisherError as e:
             counts["failed"] += 1
             logger.warning("Không gia hạn được token @%s: %s (%s)", account.username, type(e).__name__, e)

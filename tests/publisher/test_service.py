@@ -130,7 +130,7 @@ def test_reply_ok(db):
 
 
 def _idea(db, **kw) -> Idea:
-    data = dict(profile_id="p", title="t", category="c", content="nội dung", image_candidates=["u1", "u2"])
+    data = dict(profile_id="p", title="t", category="c", content="nội dung", image_candidates=["https://cdn.x/1.jpg", "https://cdn.x/2.jpg"])
     data.update(kw)
     idea = Idea(**data)
     db.add(idea)
@@ -143,7 +143,7 @@ def test_publish_idea_marks_executed(db):
     idea = _idea(db)
     svc, fake = make_service(db)
     svc.publish_idea(acc.id, idea.id)
-    assert fake.calls == [("publish_image", "u1", "nội dung")]
+    assert fake.calls == [("publish_image", "https://cdn.x/1.jpg", "nội dung")]
     assert idea.is_executed is True
     assert idea.executed_at is not None
 
@@ -223,3 +223,60 @@ def test_factory_cookie_not_supported(db):
 def test_factory_official(db):
     from src.publisher.official.publisher import OfficialPublisher
     assert isinstance(factory.get_publisher(make_account(db)), OfficialPublisher)
+
+
+# --- final review fixes -------------------------------------------------------
+def test_publish_idea_skips_non_url_candidates(db):
+    acc = make_account(db)
+    idea = _idea(db, image_candidates=["một cô gái cầm cốc cà phê", "https://cdn.x/a.jpg"])
+    svc, fake = make_service(db)
+    svc.publish_idea(acc.id, idea.id)
+    assert fake.calls == [("publish_image", "https://cdn.x/a.jpg", "nội dung")]
+
+
+def test_publish_idea_with_only_descriptions_rejected(db):
+    acc = make_account(db)
+    idea = _idea(db, image_candidates=["một cô gái cầm cốc cà phê"])
+    svc, fake = make_service(db)
+    with pytest.raises(ValidationFailed):
+        svc.publish_idea(acc.id, idea.id)
+    assert fake.calls == []
+    assert idea.is_executed is False
+
+
+def test_publish_idea_claim_is_atomic(db):
+    from sqlalchemy import update
+    acc = make_account(db)
+    idea = _idea(db)
+    # Một request khác đã đánh dấu idea trong DB; object trong session vẫn cũ (False).
+    db.execute(update(Idea).where(Idea.id == idea.id).values(is_executed=True).execution_options(synchronize_session=False))
+    assert idea.is_executed is False
+    svc, fake = make_service(db)
+    with pytest.raises(IdeaAlreadyExecuted):
+        svc.publish_idea(acc.id, idea.id)
+    assert fake.calls == []
+
+
+def test_quote_checks_quota_and_counts(db):
+    acc = make_account(db)
+    svc, fake = make_service(db, FakePublisher(posts_left=0))
+    with pytest.raises(RateLimited):
+        svc.quote(acc.id, "P0", "hay")
+    assert fake.calls == []
+    svc2, fake2 = make_service(db)
+    svc2.quote(acc.id, "P0", "hay")
+    assert fake2.calls == [("quote", "P0", "hay")]
+    assert acc.post_count == 1
+
+
+def test_refresh_failure_keeps_valid_token(db, monkeypatch):
+    from src.publisher.base import ThreadsApiError
+    acc = make_account(db, token_expires_at=NOW + timedelta(days=3), token_refreshed_at=NOW - timedelta(days=2))
+
+    def boom(t):
+        raise ThreadsApiError(2, "Service temporarily unavailable")
+
+    monkeypatch.setattr(auth, "refresh", boom)
+    svc, fake = make_service(db)
+    assert svc.for_account(acc.id) is fake
+    assert acc.access_token == "TKN"
