@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +40,14 @@ class Settings(BaseSettings):
     THREADS_APP_SECRET: str = ""
     THREADS_REDIRECT_URI: str = ""
     THREADS_API_VERSION: str = "v1.0"
+
+    # Telegram (duyệt bản nháp + cảnh báo). Không bao giờ log token.
+    TELEGRAM_BOT_TOKEN: SecretStr | None = None
+    TELEGRAM_ADMIN_CHAT_IDS: list[int] = []
+
+    # Persona agent
+    PERSONA_LLM_PROVIDER: str = "openai"
+    PERSONA_LLM_MODEL: str = "gemini-advanced"
 
     # App
     APP_ENV: str = "development"
