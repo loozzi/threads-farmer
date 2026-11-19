@@ -30,3 +30,24 @@ class FixedClock:
 
     def advance(self, **kw) -> None:
         self.dt = self.dt + timedelta(**kw)
+
+
+from src.publisher.base import Page, ThreadsPost  # noqa: E402
+from tests.publisher.fakes import FakePublisher  # noqa: E402
+
+
+class ScriptedPublisher(FakePublisher):
+    """FakePublisher có thể đặt sẵn kết quả đọc: `pages["get_replies:<post_id>"]`, `pages["get_mentions"]`..."""
+
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.pages: dict[str, list[ThreadsPost]] = {}
+
+    def _page(self, name, *args):
+        self._rec(name, *args)
+        key = f"{name}:{args[0]}" if name in ("get_replies", "get_conversation") else name
+        return Page[ThreadsPost](items=self.pages.get(key, []))
+
+    def search(self, query, limit=25):
+        self._rec("search", query, limit)
+        return self.pages.get("search", [])
