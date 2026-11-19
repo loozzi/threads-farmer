@@ -163,3 +163,11 @@ def test_run_forever_exits_on_cancel(db):
 
     sleeps = asyncio.run(main())
     assert len(sleeps) == 1 and 0 <= sleeps[0] <= 90 * 60
+
+
+def test_skip_ends_session(db):
+    p = make_persona(db)
+    env = Env(db, lambda: [tool_call("skip", "c1", reason="mệt"), tool_call("publish_post", "c2", text="chào")])
+    assert wake(PersonaLoop(p.id, env.deps)) == "done"
+    assert not any(c[0] == "publish_text" for c in env.fake.calls)
+    assert _actions(db, "post") == []

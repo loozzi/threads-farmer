@@ -278,5 +278,6 @@ def build_persona_tools(ctx: ToolContext) -> list[BaseTool]:
         return "OK"
 
     funcs = [check_inbox, read_thread, search_posts, recall, list_my_products, get_status,
-             publish_post, reply, comment, update_self_notes, skip]
-    return [StructuredTool.from_function(f) for f in funcs]
+             publish_post, reply, comment, update_self_notes]
+    # skip kết thúc phiên ngay: agent không được gọi thêm tool sau đó.
+    return [StructuredTool.from_function(f) for f in funcs] + [StructuredTool.from_function(skip, return_direct=True)]
