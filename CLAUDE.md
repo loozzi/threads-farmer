@@ -20,7 +20,7 @@ uv run python -m src.crawler.threads_scraper
 
 # Run API server (FastAPI + uvicorn, auto-reload)
 uv run python -m src.main
-# Docs available at http://localhost:8000/docs
+# Docs available at http://localhost:8001/docs
 
 # Seed products table with sample data
 uv run python -m scripts.seed_products
@@ -36,6 +36,12 @@ uv run python -m scripts.import_db
 # Refresh Threads API tokens close to expiry (run daily)
 uv run python -m scripts.refresh_tokens
 
+# Run persona agents (one supervisor for all non-paused personas)
+uv run python -m src.persona_agent.runner
+
+# Run Telegram approval bot
+uv run python -m src.telegram_bot
+
 # Tests (pytest + respx, in-memory SQLite)
 uv run pytest
 ```
@@ -44,7 +50,7 @@ Default `DATABASE_URL` falls back to SQLite (`sqlite:///./threads_farmer.db`) if
 
 ## Architecture
 
-The system has two independent pipelines plus a publisher module:
+The system has two independent pipelines, a publisher module and a persona agent:
 
 ### 1. Crawler pipeline (`src/crawler/`)
 
@@ -104,6 +110,16 @@ Write side for Threads (posting, replying, quoting, reposting, reading replies/m
 
 Consumers: `src/api/routers/threads.py` + `threads_auth.py` (REST, exceptions → HTTP status via `register_publisher_error_handlers`), and `src/agents/tools/build_threads_tools(account_id)` (LangChain tools that return errors as text). Never return or log `access_token`.
 
+### 4. Persona agent (`src/persona_agent/`)
+
+One free agent (`langchain.agents.create_agent`) per `Persona` (one account each). The user-written `core_prompt` always wins over the agent-editable `self_notes` (history in `persona_notes_history`).
+
+- `tools.build_persona_tools(ToolContext)` — the only way the agent acts. Every write tool runs code guards (`guards.py`, `budget.py`, `timeutil.py`) first and returns `REFUSED: <reason>` (logged as an `agent_actions` row with `kind="refused"`) instead of raising. Affiliate/URL/sensitive content returns `QUEUED: ...` via the approval queue.
+- `approvals.ApprovalService` — the queue (`approval_items`), shared by the Telegram bot (`src/telegram_bot/logic.py`) and the REST API (`src/api/routers/approvals.py`). Approval by a human bypasses gap/active-hours/budget guards.
+- `loop.PersonaLoop` — wake → build context (`context.py`) → run agent → sleep a random interval; auto-pauses on `AuthExpired`/`AccountInactive`, 3 API errors in a row, or 5 failed wakes, and alerts via `telegram_bot.notify`.
+- `runner.Supervisor` — single process (advisory lock 727001 / file lock) that syncs running loops with non-paused personas every minute.
+- Persona prompts live in `src/agents/prompts/persona/`. Tests use `tests/persona_agent/fakes.py` (`make_persona`, `FixedClock`, `FakePublisher`, `ScriptedChatModel`).
+
 ### Prompts
 
 Prompt files are `.md` files under `src/agents/prompts/<module>/`. They are loaded by `load_prompt(module, prompt_name)` in `src/agents/prompts/prompt_manager.py` — each node calls this directly and uses `.format(...)` for interpolation. System and user prompts are separate files (e.g. `generate_idea_system_prompt.md` / `generate_idea_prompt.md`).
@@ -114,7 +130,7 @@ Prompt files are `.md` files under `src/agents/prompts/<module>/`. They are load
 
 ### Token tracking
 
-Each node calls `extract_usage(raw, "node_name")` from `src/agents/utils/token_tracker.py` and appends the result to `state["token_usage"]` (an `Annotated[List, operator.add]` field — LangGraph merges all node contributions automatically). After the graph run, `write_token_log()` saves a JSON file to `logs/token_usage/<profile>_<timestamp>.json`, and `summarize_token_usage()` returns a Markdown table shown in the Gradio UI.
+Each node calls `extract_usage(raw, "node_name")` from `src/agents/utils/token_tracker.py` and appends the result to `state["token_usage"]` (an `Annotated[List, operator.add]` field — LangGraph merges all node contributions automatically). After the graph run, `write_token_log()` saves a JSON file to `logs/token_usage/<profile>_<timestamp>.json`, and `summarize_token_usage()` returns a Markdown table returned by the ideas API and shown in the web UI.
 
 ### Key schema boundary
 
@@ -137,7 +153,7 @@ Both auto-commit on success and rollback on exception. `expire_on_commit=False` 
 
 ### UI
 
-`src/main.py` is a Gradio app with two tabs: **Generate Ideas** (runs the planning graph, shows a scored idea table and token usage summary, saves to DB) and **Browse Ideas** (queries the `ideas` table with optional profile filter).
+`src/main.py` is the FastAPI app (routers under `src/api/routers/`, prefix `/api/v1`). The frontend is a React/Vite app in `src/view/` that talks to that API — there is no Gradio UI.
 
 ## Configuration
 
@@ -147,4 +163,6 @@ All settings are in `src/core/config.py` via `pydantic-settings`. Loaded from `.
 - `LLM_PROVIDER` = `"openai"` | `"gemini"` + provider-specific keys and model names
 - `OPENAI_BASE_URL` / `GEMINI_BASE_URL` — set these to route through a proxy or custom endpoint
 - `THREADS_APP_ID` / `THREADS_APP_SECRET` / `THREADS_REDIRECT_URI` / `THREADS_API_VERSION` — Meta app for the official Threads API (see README "Connecting to the Threads API")
+- `TELEGRAM_BOT_TOKEN` (secret — never log it) / `TELEGRAM_ADMIN_CHAT_IDS` — approval bot and alerts; an empty token disables alerts
+- `PERSONA_LLM_PROVIDER` / `PERSONA_LLM_MODEL` — default LLM for personas (`personas.llm_model` overrides per persona)
 - `DEBUG=true` enables SQLAlchemy query echo

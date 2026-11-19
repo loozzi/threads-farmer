@@ -84,6 +84,15 @@ Interactive docs at `http://localhost:8001/docs`. All routes are prefixed `/api/
 | POST | `/crawler/run` | Trigger crawler in the background (`num_posts`, optional cookies) |
 | GET / POST | `/accounts` | List (search, status filter) / create Threads accounts |
 | GET / PUT / DELETE | `/accounts/{id}` | Get / partial-update / delete an account |
+| GET / POST | `/personas` | List / create personas (one per account) |
+| GET / PATCH / DELETE | `/personas/{id}` | Get / partial-update (re-validated as a whole; `paused` pauses/resumes) / delete |
+| PUT | `/personas/{id}/products` | Replace the products the persona may promote |
+| GET | `/personas/{id}/notes-history` | History of `self_notes` (who changed it: `agent` / `user`) |
+| POST | `/personas/{id}/notes-history/{hid}/revert` | Restore an earlier `self_notes` |
+| GET | `/personas/{id}/actions` | Action log — filter `kind`, `since`, `limit` (≤ 200) |
+| GET | `/approvals` | Approval queue — `status` (default `pending`), `persona_id` |
+| POST | `/approvals/{id}/approve` | Publish a draft, optional `{"edited_text": ...}`; Meta errors return `status: "failed"` |
+| POST | `/approvals/{id}/reject` | Discard a draft |
 
 ## Web UI
 
@@ -327,6 +336,60 @@ llm_with_tools = llm.bind_tools(tools)
 ```
 
 Errors are returned to the LLM as text (`"ERROR (RateLimited): ..."`) and never raised.
+
+## Persona Agent
+
+Each persona is a free LangGraph agent bound to **one** Threads account. It wakes at random intervals during its active hours, reads its inbox, replies, comments on niche posts, writes its own posts and keeps short self-notes. Every write goes through hard guards in code; affiliate and sensitive content goes to an approval queue that a human decides on Telegram (or via the API).
+
+### 1. Create a persona
+
+1. Connect the Threads account first (see "Connecting to the Threads API").
+2. Open `http://localhost:8001/docs` → `POST /api/v1/personas` with `account_id` and `core_prompt` (the persona's voice — written by you, the agent can never edit it). Everything else has defaults.
+3. Assign products it may promote: `PUT /api/v1/personas/{id}/products` with `{"product_ids": [1, 2]}`.
+
+The agent may rewrite its own `self_notes` (≤ `self_notes_max_chars`), but `core_prompt` always wins. Every change is kept in `notes-history` and can be reverted.
+
+### 2. Run it
+
+```bash
+uv run python -m src.persona_agent.runner   # one supervisor runs every non-paused persona
+uv run python -m src.telegram_bot           # approval bot
+```
+
+The runner takes a lock (Postgres advisory lock, or a file lock on SQLite), so a second runner exits instead of double-posting. It picks up personas added, paused or resumed within a minute.
+
+### 3. Telegram approval
+
+```env
+TELEGRAM_BOT_TOKEN=123456:ABC...        # from @BotFather
+TELEGRAM_ADMIN_CHAT_IDS=[123456789]     # who may approve
+PERSONA_LLM_PROVIDER=openai
+PERSONA_LLM_MODEL=gemini-advanced       # per-persona override: personas.llm_model
+```
+
+To find your chat id: send any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `message.chat.id`. Never commit or share the token.
+
+Each draft is pushed to every admin with buttons **✅ Duyệt** (publish), **✏️ Sửa** (send the new text as the next message, then press Duyệt) and **🗑 Bỏ** (reject). Drafts expire after 48h (posts) / 12h (replies). Commands: `/status`, `/pause <username>`, `/resume <username>`.
+
+### Guards (enforced in code, returned to the agent as `REFUSED: ...`)
+
+| Guard | Default | Behaviour |
+|---|---|---|
+| Active hours | `active_from=07:00`, `active_to=23:00`, `timezone=Asia/Ho_Chi_Minh` | No actions outside; overnight windows supported |
+| Wake interval | `wake_min=20`, `wake_max=90` minutes | Random sleep between wakes |
+| Gap between public actions | `gap_min=10`, `gap_max=45` minutes | Random gap drawn per wake |
+| Daily budget | `daily_posts=[1,3]`, `daily_replies=[5,20]`, `daily_comments=[5,15]` | A random number in range is drawn once per local day |
+| Affiliate ratio | `affiliate_window=5`, `affiliate_max_in_window=1` | At most 1 affiliate post among the last 5 posts (pending drafts count) |
+| Product cooldown | `product_cooldown_days=7` | Same product not promoted twice within 7 days |
+| Links | — | Posts/replies with a URL or a product go to the approval queue; comments with a link are refused |
+| Sensitive topics | `sensitive_topics=[]` | Matched without diacritics; posts/replies are queued, comments refused |
+| Comments | — | Must have read the post first; never on own posts, other personas of the system, or the same post twice |
+| Steps per wake | `max_steps=15` | Upper bound on agent tool calls per wake |
+| Reflection | `reflect_hour=22` | Once a day the agent reviews its day and may update self-notes |
+
+### Auto-pause and resume
+
+A persona pauses itself (and alerts admins on Telegram) when the token expires or the account is inactive, after 3 Threads API errors in a row, or after 5 failed wakes in a row. The reason is stored in `pause_reason`. After fixing the cause, resume with `/resume <username>` on Telegram or `PATCH /api/v1/personas/{id}` with `{"paused": false}`.
 
 ## Database Models
 
