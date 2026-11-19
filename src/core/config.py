@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     GEMINI_TEMPERATURE: float = 0.0
     GEMINI_BASE_URL: str = ""
 
+    # Threads API (chính thức)
+    THREADS_APP_ID: str = ""
+    THREADS_APP_SECRET: str = ""
+    THREADS_REDIRECT_URI: str = ""
+    THREADS_API_VERSION: str = "v1.0"
+
     # App
     APP_ENV: str = "development"
     DEBUG: bool = False
