@@ -32,13 +32,19 @@ uv run python -m scripts.export_db --tables posts products ideas
 
 # Import JSONL back into DB
 uv run python -m scripts.import_db
+
+# Refresh Threads API tokens close to expiry (run daily)
+uv run python -m scripts.refresh_tokens
+
+# Tests (pytest + respx, in-memory SQLite)
+uv run pytest
 ```
 
 Default `DATABASE_URL` falls back to SQLite (`sqlite:///./threads_farmer.db`) if not set — useful for local dev without Docker.
 
 ## Architecture
 
-The system has two independent pipelines:
+The system has two independent pipelines plus a publisher module:
 
 ### 1. Crawler pipeline (`src/crawler/`)
 
@@ -87,6 +93,17 @@ Node files live in `src/agents/nodes/planning/`. Each node is a standalone funct
 
 **Scoring dimensions** (`ScoredIdea`): `relevance_score`, `tone_score`, `creativity_score`, `affiliate_naturalness_score`, `virality_hook_score`, `cta_clarity_score`.
 
+### 3. Publisher (`src/publisher/`)
+
+Write side for Threads (posting, replying, quoting, reposting, reading replies/mentions, search, insights).
+
+- `base.py` — the `ThreadsPublisher` Protocol, shared result models (`ThreadsPost`, `PublishedPost`, `Page[T]`, `PublishingLimit`) and the `PublisherError` hierarchy (`AuthExpired`, `RateLimited`, `CapabilityNotSupported`, `ThreadsApiError`, ...).
+- `official/` — the official Threads Graph API backend: `client.py` (httpx, maps Meta error codes, redacts `access_token` from logs), `publisher.py` (container → poll → publish), `auth.py` (OAuth URL, HMAC state, long-lived token exchange/refresh).
+- `factory.get_publisher(account)` chooses the backend from `accounts.backend` (`official`; `cookie` is reserved and raises `CapabilityNotSupported`).
+- `service.PublisherService(db)` is the only entry point used by callers: checks the account status, validates/refreshes the token, checks quota before posting, increments `post_count`, and `publish_idea` marks an idea as executed.
+
+Consumers: `src/api/routers/threads.py` + `threads_auth.py` (REST, exceptions → HTTP status via `register_publisher_error_handlers`), and `src/agents/tools/build_threads_tools(account_id)` (LangChain tools that return errors as text). Never return or log `access_token`.
+
 ### Prompts
 
 Prompt files are `.md` files under `src/agents/prompts/<module>/`. They are loaded by `load_prompt(module, prompt_name)` in `src/agents/prompts/prompt_manager.py` — each node calls this directly and uses `.format(...)` for interpolation. System and user prompts are separate files (e.g. `generate_idea_system_prompt.md` / `generate_idea_prompt.md`).
@@ -107,7 +124,7 @@ There are two distinct `Post` types — do not confuse them:
 - `src/agents/schemas/post.py` — agent-layer schema, used inside `PlanningState`
 - `src/models/post.py` — SQLAlchemy ORM model for persistence
 
-Same pattern applies to `Product` and `Idea`.
+Same pattern applies to `Product` and `Idea`. `src/publisher/base.py::ThreadsPost` is a fourth post type — the official Threads API response, used only by the publisher.
 
 ### Database sessions
 
@@ -129,4 +146,5 @@ All settings are in `src/core/config.py` via `pydantic-settings`. Loaded from `.
 - `DATABASE_URL` + pool settings (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT`, `DB_POOL_RECYCLE`, `DB_POOL_PRE_PING`)
 - `LLM_PROVIDER` = `"openai"` | `"gemini"` + provider-specific keys and model names
 - `OPENAI_BASE_URL` / `GEMINI_BASE_URL` — set these to route through a proxy or custom endpoint
+- `THREADS_APP_ID` / `THREADS_APP_SECRET` / `THREADS_REDIRECT_URI` / `THREADS_API_VERSION` — Meta app for the official Threads API (see README "Connecting to the Threads API")
 - `DEBUG=true` enables SQLAlchemy query echo

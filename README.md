@@ -257,6 +257,77 @@ Proxy support:
 crawler = ThreadsCrawler(proxy="http://proxy-host:port")
 ```
 
+## Connecting to the Threads API
+
+Posting and interacting go through the **official Threads API** (`src/publisher/`). Reading the feed is still handled by the crawler. Personal use does not require App Review: the app stays in Development mode and the agent's account is added as a tester.
+
+**1. Create a Meta app**
+
+- Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) → *Create app* → use case **Access the Threads API**.
+- In *Use cases → Access the Threads API → Customize*, enable the scopes:
+  `threads_basic`, `threads_content_publish`, `threads_manage_replies`, `threads_read_replies`,
+  `threads_manage_insights`, `threads_manage_mentions`, `threads_keyword_search`, `threads_profile_discovery`.
+- Copy the *Threads app ID* / *Threads app secret* into `.env`:
+
+```env
+THREADS_APP_ID=...
+THREADS_APP_SECRET=...
+THREADS_REDIRECT_URI=https://<your-domain>/api/v1/threads/auth/callback   # only needed for OAuth
+```
+
+**2. Add the account as a Threads Tester**
+
+- *App roles → Roles → Add people → Threads Tester* → enter the Threads username.
+- On the Threads app (logged in as that account): *Settings → Account → Website permissions → Invites* → accept.
+
+**3. Connect a token to an account** (the account must already exist in `accounts`, with `username` matching the Threads handle)
+
+Option A, the quickest: use the *User Token Generator* in the app dashboard to generate a token, then:
+
+```bash
+curl -X POST localhost:8001/api/v1/threads/auth/<account_id>/token \
+  -H 'Content-Type: application/json' \
+  -d '{"access_token": "<token>", "long_lived": false}'
+```
+
+`long_lived: false` exchanges a short-lived token for a 60-day one. Pass `true` if the token is already long-lived. The server checks that the token belongs to the correct username; it never returns the token in responses.
+
+Option B, OAuth: `THREADS_REDIRECT_URI` must be HTTPS (use `ngrok http 8001` for local dev) and be registered in *Redirect callback URLs*. Open the URL from `GET /api/v1/threads/auth/<account_id>/url`, log in, and Meta redirects back to `/callback`, which saves the token.
+
+**4. Keep the token alive**
+
+Tokens last 60 days. Run daily (cron):
+
+```bash
+uv run python -m scripts.refresh_tokens
+```
+
+Each publish call also refreshes the token automatically when it is within 7 days of expiry.
+
+**5. Manual smoke test**
+
+```bash
+curl -X POST localhost:8001/api/v1/threads/<account_id>/posts \
+  -H 'Content-Type: application/json' -d '{"text": "hello from the agent"}'
+# → {"id": "<post_id>", ...}
+curl -X POST localhost:8001/api/v1/threads/<account_id>/posts/<post_id>/reply \
+  -H 'Content-Type: application/json' -d '{"text": "replying to myself"}'
+curl localhost:8001/api/v1/threads/<account_id>/publishing-limit
+```
+
+Limits: text ≤ 500 characters, 250 posts and 1000 replies per 24h. Like/follow are not available in the official API (`501`).
+
+**Using it from an agent**
+
+```python
+from src.agents.tools import build_threads_tools
+
+tools = build_threads_tools(account_id=1)   # 11 LangChain tools: publish, reply, quote, repost, read, search, insights...
+llm_with_tools = llm.bind_tools(tools)
+```
+
+Errors are returned to the LLM as text (`"ERROR (RateLimited): ..."`) and never raised.
+
 ## Database Models
 
 | Model | Table | Description |
@@ -292,6 +363,10 @@ crawler = ThreadsCrawler(proxy="http://proxy-host:port")
 | post_count | Integer | Number of posts published |
 | style | Text | Content style — auto-fills `idea_style` when generating |
 | status | String | `active` / `inactive` / `banned` |
+| backend | String | `official` (Threads API) / `cookie` (not implemented yet) |
+| threads_user_id | String | Threads user id, populated when the token is connected |
+| access_token | Text | Long-lived token — never returned by the API |
+| token_expires_at / token_refreshed_at | DateTime | Used for automatic refresh |
 
 ## Scripts
 
@@ -303,6 +378,12 @@ uv run python -m scripts.export_db --tables posts products ideas
 
 # Import JSONL back into DB
 uv run python -m scripts.import_db
+
+# Refresh Threads tokens that are close to expiry
+uv run python -m scripts.refresh_tokens
+
+# Tests
+uv run pytest
 ```
 
 ## Session Patterns
