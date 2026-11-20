@@ -2,6 +2,8 @@
 
 An AI-powered agent system that crawls Threads (Meta) posts, analyzes social trends, and automatically generates scored content ideas for affiliate marketing — with a FastAPI backend and a React web UI to manage the whole pipeline.
 
+> **Quick start (Vietnamese):** step-by-step guide to running the persona agent: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)
+
 ## Overview
 
 The system has three parts:
