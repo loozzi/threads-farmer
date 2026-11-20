@@ -8,6 +8,7 @@ import Pagination from '@mui/material/Pagination'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import Chip from '@mui/material/Chip'
+import Typography from '@mui/material/Typography'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
@@ -15,6 +16,10 @@ import DialogActions from '@mui/material/DialogActions'
 import AddIcon from '@mui/icons-material/Add'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import LinkIcon from '@mui/icons-material/Link'
+import Alert from '@mui/material/Alert'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Switch from '@mui/material/Switch'
 import { api, buildQuery, ApiError } from '../api/client'
 import type { AccountResponse, AccountStatus, Pagination as Paged } from '../api/types'
 import ResizableTable from '../components/ResizableTable'
@@ -47,6 +52,23 @@ const EMPTY_FORM: FormState = {
   status: 'active',
 }
 
+function daysUntil(date: Date): number {
+  return Math.floor((date.getTime() - Date.now()) / 86400000)
+}
+
+function ThreadsApiChip({ account }: { account: AccountResponse }) {
+  if (!account.has_token) return <Chip label="Chưa kết nối" size="small" variant="outlined" sx={{ opacity: 0.5 }} />
+  const expires = account.token_expires_at ? new Date(account.token_expires_at) : null
+  const daysLeft = expires ? daysUntil(expires) : null
+  if (daysLeft !== null && daysLeft < 0) return <Chip label="Token hết hạn" size="small" color="error" />
+  const label = daysLeft === null ? 'Đã kết nối' : `Còn ${daysLeft} ngày`
+  return (
+    <Tooltip title={expires ? `Hết hạn ${expires.toLocaleString('vi-VN')}` : ''}>
+      <Chip label={label} size="small" color={daysLeft !== null && daysLeft < 7 ? 'warning' : 'primary'} />
+    </Tooltip>
+  )
+}
+
 function StatusChip({ status }: { status: string }) {
   if (status === 'active') return <Chip label={STATUS_LABELS.active} size="small" color="primary" />
   if (status === 'banned')
@@ -68,6 +90,10 @@ export default function AccountsPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<AccountResponse | null>(null)
+  const [connectTarget, setConnectTarget] = useState<AccountResponse | null>(null)
+  const [token, setToken] = useState('')
+  const [longLived, setLongLived] = useState(false)
+  const [connecting, setConnecting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -155,6 +181,35 @@ export default function AccountsPage() {
     }
   }
 
+  const openConnect = (acc: AccountResponse) => {
+    setConnectTarget(acc)
+    setToken('')
+    setLongLived(false)
+  }
+
+  const connect = async () => {
+    if (!connectTarget) return
+    if (!token.trim()) {
+      toast('Dán access token vào trước', 'warning')
+      return
+    }
+    setConnecting(true)
+    try {
+      await api.post<AccountResponse>(`/threads/auth/${connectTarget.id}/token`, {
+        access_token: token.trim(),
+        long_lived: longLived,
+      })
+      toast(`Đã kết nối Threads API cho @${connectTarget.username}`)
+      setConnectTarget(null)
+      setToken('')
+      load()
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : 'Lỗi không xác định', 'error')
+    } finally {
+      setConnecting(false)
+    }
+  }
+
   const columns: ColumnDef<AccountResponse>[] = [
     { key: 'id', label: 'ID', width: 60, render: (r) => r.id },
     { key: 'username', label: 'Username', width: 160, render: (r) => `@${r.username}` },
@@ -170,6 +225,7 @@ export default function AccountsPage() {
           <Chip label="Chưa có" size="small" variant="outlined" sx={{ opacity: 0.5 }} />
         ),
     },
+    { key: 'threads_api', label: 'Threads API', width: 130, render: (r) => <ThreadsApiChip account={r} /> },
     {
       key: 'added_at',
       label: 'Ngày thêm',
@@ -182,9 +238,14 @@ export default function AccountsPage() {
     {
       key: 'actions',
       label: '',
-      width: 100,
+      width: 130,
       render: (r) => (
         <Box onClick={(e) => e.stopPropagation()}>
+          <Tooltip title={r.has_token ? 'Kết nối lại Threads API' : 'Kết nối Threads API'}>
+            <IconButton size="small" onClick={() => openConnect(r)}>
+              <LinkIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="Sửa">
             <IconButton size="small" onClick={() => openEdit(r)}>
               <EditOutlinedIcon fontSize="small" />
@@ -318,6 +379,40 @@ export default function AccountsPage() {
           <Button onClick={() => setDialogOpen(false)}>Huỷ</Button>
           <Button variant="contained" onClick={save} disabled={saving}>
             {saving ? 'Đang lưu...' : 'Lưu'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={connectTarget !== null} onClose={() => setConnectTarget(null)} maxWidth="sm" fullWidth>
+        <DialogTitle>Kết nối Threads API cho @{connectTarget?.username}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Alert severity="info">
+              Lấy token ở Meta app dashboard: <b>Use cases → Access the Threads API → Settings → User Token
+              Generator</b>. Tài khoản phải được thêm làm Threads Tester và đã chấp nhận lời mời. Server kiểm tra token
+              có đúng username @{connectTarget?.username} không và không bao giờ trả token về.
+            </Alert>
+            <TextField
+              label="Access token"
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoComplete="off"
+              fullWidth
+            />
+            <FormControlLabel
+              control={<Switch checked={longLived} onChange={(e) => setLongLived(e.target.checked)} />}
+              label="Token đã là loại dài hạn (60 ngày)"
+            />
+            <Typography variant="caption" color="text.secondary">
+              Để tắt nếu token lấy từ User Token Generator: server sẽ tự đổi sang token 60 ngày.
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConnectTarget(null)}>Huỷ</Button>
+          <Button variant="contained" onClick={connect} disabled={connecting}>
+            {connecting ? 'Đang kết nối...' : 'Kết nối'}
           </Button>
         </DialogActions>
       </Dialog>

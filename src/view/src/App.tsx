@@ -12,6 +12,9 @@ import ProductsPage from './pages/ProductsPage'
 import PostsPage from './pages/PostsPage'
 import AccountsPage from './pages/AccountsPage'
 import CrawlerPage from './pages/CrawlerPage'
+import PersonasPage from './pages/PersonasPage'
+import PersonaDetailPage from './pages/PersonaDetailPage'
+import ApprovalsPage from './pages/ApprovalsPage'
 
 export default function App() {
   const [mode, setMode] = useState<'light' | 'dark'>(
@@ -39,6 +42,9 @@ export default function App() {
               <Route path="/posts" element={<PostsPage />} />
               <Route path="/accounts" element={<AccountsPage />} />
               <Route path="/crawler" element={<CrawlerPage />} />
+              <Route path="/personas" element={<PersonasPage />} />
+              <Route path="/personas/:id" element={<PersonaDetailPage />} />
+              <Route path="/approvals" element={<ApprovalsPage />} />
             </Routes>
           </Layout>
         </BrowserRouter>
